@@ -1,6 +1,10 @@
-# Phố Hồ 0.7
+# Phố Hồ 0.7 · PhoHo
 
-Bản chơi thử chính là **PhoHo-0.7.apk**, ứng dụng Android gốc chạy ngoại tuyến bằng Java và OpenGL ES 2.0, hỗ trợ **Android 11 / API 30 trở lên**. Tên gói vn.phoho.lite. APK ký thử nghiệm. Bản 0.7 dùng mô hình Blender và cảnh bổ sung được tạo ở bước build. Bản Unity 6 URP có mã nguồn và quy trình build riêng.
+**[Tải PhoHo.apk cho Android 11 trở lên](https://github.com/hoanggiahuy942-cpu/PhoHo/releases/download/v0.7/PhoHo.apk)** · [Bản phát hành](https://github.com/hoanggiahuy942-cpu/PhoHo/releases/tag/v0.7) · [GitHub Actions](https://github.com/hoanggiahuy942-cpu/PhoHo/actions/workflows/android.yml)
+
+Khám phá một phần Phố cổ Hà Nội, lái xe máy và tìm lại cuộn phim của bố Mai. Game chơi ngoại tuyến, điều khiển cảm ứng theo chiều ngang. Chọn **Vào phố → Phố cổ** để bắt đầu ở Hàng Đào. Chạm bản đồ tròn để tìm đường.
+
+APK thử nghiệm dùng Java và OpenGL ES 2.0, tên gói `vn.phoho.lite`. Bản Unity 6 URP có mã nguồn và quy trình build riêng. Nếu Android báo xung đột với bản cũ do khác chữ ký, đừng gỡ ứng dụng khi cần giữ tiến trình. Gỡ cài đặt sẽ xóa dữ liệu lưu cục bộ.
 
 ## Bắt đầu
 
@@ -34,7 +38,7 @@ Các xe máy cách điệu lấy cảm hứng từ Vision, Wave Alpha, Cub 50, E
 
 ## Mở bằng Unity 6
 
-1. Dùng Unity Hub cài **6000.0.72f1** với Android Build Support, Android SDK & NDK Tools và OpenJDK.
+1. Dùng Unity Hub cài **6000.0.62f1** với Android Build Support, Android SDK & NDK Tools và OpenJDK.
 2. Mở thư mục chứa `Assets`, `Packages` và `ProjectSettings`. Dự án dùng URP 17.0.4 và Input Manager cũ. Xem [thiết lập URP và nướng cảnh](Docs/URP.md) cùng [thông số nhân vật Tripo3D](Docs/Tripo.md). Nếu Unity yêu cầu chọn Active Input Handling, chọn Input Manager (Old).
 3. Bấm Play trong cảnh trống hoặc cảnh đã nướng. Bản Unity có mã C# cho các lựa chọn và nhiệm vụ. Phím F mở hội thoại và J mở nhật ký. `PhoGame.Boot` tạo toàn bộ cảnh khi chạy. Chọn Android ở File → Build Profiles và Switch Platform.
 4. Chọn **Pho Ho → Build Android APK**. Mã trong `Assets/Editor/AndroidBuild.cs` tạo cảnh khởi động và ghi APK tại `build/Android/PhoHo-Unity.apk`.
@@ -55,16 +59,7 @@ blender -b Art/PhoHo.blend -P Art/export.py
 
 ## Build bằng GitHub Actions
 
-Kho cần chứa cả thư mục ẩn `.github/workflows`. Nếu giải nén ZIP trên máy có Git và GitHub CLI, đăng nhập bằng `gh auth login` với quyền tạo kho và đẩy workflow. Chạy các lệnh sau từ thư mục dự án mới, chưa có kho GitHub.
-
-```sh
-git init -b main
-git add .github .gitignore .gitattributes Art Assets Docs Lite Packages ProjectSettings README.md
-git commit -m "Add Pho Ho mobile prototype"
-gh repo create PhoHo --private --source=. --remote=origin --push
-```
-
-- **Android APK** chạy khi đẩy lên main hoặc chọn Actions → Android APK → Run workflow. Tải artifact PhoHo-Android và giải nén. Đẩy thẻ v0.7 lên GitHub sẽ chạy thêm bước tạo bản phát hành thử. Bản APK trên Actions mặc định có khóa thử nghiệm khác mỗi lần chạy. Muốn giữ chữ ký giữa các lần chạy CI, dùng secret LITE_TEST_KEY_BASE64 chứa bản mã hóa Base64 của keystore thử riêng với alias lite và mật khẩu thử trong Lite/build.sh. Không lưu khóa thật vào Git. Bản APK đính kèm không bao gồm khóa riêng.
+- **Android APK** chạy khi đẩy lên main hoặc chọn Actions → Android APK → Run workflow. Tải artifact PhoHo-Android và giải nén. Đẩy thẻ bắt đầu bằng `v` để tạo bản phát hành thử sau khi kiểm thử thành công. Bản APK trên Actions mặc định có khóa thử nghiệm khác mỗi lần chạy. Muốn giữ chữ ký giữa các lần chạy CI, dùng secret LITE_TEST_KEY_BASE64 chứa bản mã hóa Base64 của keystore thử riêng với alias lite và mật khẩu thử trong Lite/build.sh. Không lưu khóa thật vào Git. Bản APK đính kèm không bao gồm khóa riêng.
 - **Unity 6 Android** chạy thủ công. Thiết lập GitHub Actions secrets `UNITY_LICENSE`, `UNITY_EMAIL`, `UNITY_PASSWORD` theo [hướng dẫn kích hoạt của GameCI](https://game.ci/docs/github/activation/). Không ghi thông tin đăng nhập vào Git hay gửi qua chat. Chọn Actions → Unity 6 Android → Run workflow rồi mở artifact PhoHo-Unity. Workflow dùng runner Linux và ảnh Unity Android lớn, có thể tiêu tốn phút Actions của kho riêng tư.
 
 ## Build và kiểm tra Lite cục bộ

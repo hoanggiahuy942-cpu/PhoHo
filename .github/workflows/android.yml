@@ -50,9 +50,21 @@ jobs:
         with:
           name: PhoHo-Android
           path: dist
+      - name: Check release files
+        working-directory: dist
+        run: sha256sum --check SHA256SUMS
       - name: Publish test build
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          cat > notes.md <<'NOTES'
+          **Tải PhoHo.apk** ở phần Assets để chơi ngoại tuyến trên Android 11 trở lên.
+
+          Chọn **Vào phố → Phố cổ** để đến Hàng Đào. Chạm bản đồ tròn để ghim địa điểm hoặc đi theo đường vàng qua năm điểm hẹn. Chọn **Cân bằng** trong menu tạm dừng nếu máy nóng hoặc tốc độ khung hình thấp.
+
+          APK thử nghiệm dùng Java và OpenGL ES. Dự án Unity 6 nằm trong mã nguồn. Chữ ký thử nghiệm có thể khác bản đã cài. Gỡ ứng dụng sẽ xóa tiến trình trên máy.
+
+          Dữ liệu địa lý © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), ODbL 1.0. Xem Hanoi.md và hoankiem.json trong Assets.
+          NOTES
           gh release create "$GITHUB_REF_NAME" dist/* --repo "$GITHUB_REPOSITORY" --verify-tag --prerelease \
-            --title "Phố Hồ $GITHUB_REF_NAME" --notes "APK thử nghiệm cho Android 11+. Dữ liệu © OpenStreetMap contributors, ODbL 1.0. https://www.openstreetmap.org/copyright"
+            --title "Phố Hồ $GITHUB_REF_NAME" --notes-file notes.md
