@@ -1,8 +1,10 @@
 # Phố Hồ 0.7 · PhoHo
 
-**[Tải PhoHo.apk cho Android 11 trở lên](https://github.com/hoanggiahuy942-cpu/PhoHo/releases/download/v0.7/PhoHo.apk)** · [Bản phát hành](https://github.com/hoanggiahuy942-cpu/PhoHo/releases/tag/v0.7) · [GitHub Actions](https://github.com/hoanggiahuy942-cpu/PhoHo/actions/workflows/android.yml)
+**[Tải PhoHo-0.7.apk · Android 11+ · 4,2 MiB](https://raw.githubusercontent.com/hoanggiahuy942-cpu/PhoHo/android-0.7/PhoHo-0.7.apk)** · [Bản phát hành](https://github.com/hoanggiahuy942-cpu/PhoHo/releases/tag/android-0.7) · [GitHub Actions](https://github.com/hoanggiahuy942-cpu/PhoHo/actions/workflows/android.yml)
 
 Khám phá một phần Phố cổ Hà Nội, lái xe máy và tìm lại cuộn phim của bố Mai. Game chơi ngoại tuyến, điều khiển cảm ứng theo chiều ngang. Chọn **Vào phố → Phố cổ** để bắt đầu ở Hàng Đào. Chạm bản đồ tròn để tìm đường.
+
+**Nếu đã cài bản 0.6** được chia sẻ trước đây, hãy dùng liên kết tải ở trên. Bản `android-0.7` được build ngoài Actions và dùng cùng chứng thư ký thử nghiệm với 0.6. [Mã SHA-256 của tệp APK](https://github.com/hoanggiahuy942-cpu/PhoHo/blob/android-0.7/SHA256SUMS). Bản do GitHub Actions build từ thẻ `v0.7` có thể dùng chữ ký khác.
 
 APK thử nghiệm dùng Java và OpenGL ES 2.0, tên gói `vn.phoho.lite`. Bản Unity 6 URP có mã nguồn và quy trình build riêng. Nếu Android báo xung đột với bản cũ do khác chữ ký, đừng gỡ ứng dụng khi cần giữ tiến trình. Gỡ cài đặt sẽ xóa dữ liệu lưu cục bộ.
 
@@ -64,7 +66,7 @@ blender -b Art/PhoHo.blend -P Art/export.py
 
 ## Build và kiểm tra Lite cục bộ
 
-Trên Linux dùng Python 3, JDK 17 và Android SDK 35 như phần dưới. Chạy từ thư mục dự án.
+Trên Linux dùng Python 3, JDK 17 và Android SDK 35 với Build Tools 35.0.0. Đặt ANDROID_HOME trỏ tới thư mục SDK. Chạy từ thư mục dự án.
 
 ```sh
 bash Lite/test.sh
