@@ -1,0 +1,54 @@
+package vn.phoho.lite;
+
+import android.app.Activity;
+import android.app.ActivityManager;
+import android.opengl.GLSurfaceView;
+import android.os.Bundle;
+import android.view.WindowManager;
+import android.widget.FrameLayout;
+import java.io.*;
+
+public class MainActivity extends Activity {
+    private GLSurfaceView scene;
+    private Hud hud;
+    @Override public void onCreate(Bundle state){
+        super.onCreate(state);
+        getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+        Game game;
+        try(DataInputStream in=new DataInputStream(new BufferedInputStream(getAssets().open("city.bin")))){
+            game=new Game(in);
+        }catch(IOException e){throw new IllegalStateException(e);}
+        scene=new GLSurfaceView(this);
+        scene.setEGLContextClientVersion(2);
+        scene.setPreserveEGLContextOnPause(true);
+        StreetRenderer renderer=new StreetRenderer(game,getAssets());
+        scene.setRenderer(renderer);
+        scene.setRenderMode(GLSurfaceView.RENDERMODE_WHEN_DIRTY);
+        ActivityManager am=(ActivityManager)getSystemService(ACTIVITY_SERVICE);
+        ActivityManager.MemoryInfo memory=new ActivityManager.MemoryInfo();
+        am.getMemoryInfo(memory);
+        boolean low=am.isLowRamDevice()||memory.totalMem<=3584L*1024*1024;
+        hud=new Hud(this,game,scene,renderer,low);
+        FrameLayout container=new FrameLayout(this);
+        container.addView(scene);container.addView(hud);
+        setContentView(container);
+    }
+    @Override public void onWindowFocusChanged(boolean focus){
+        super.onWindowFocusChanged(focus);
+        if(focus){
+            android.view.WindowInsetsController bar=getWindow().getInsetsController();
+            if(bar!=null){
+                bar.hide(android.view.WindowInsets.Type.systemBars());
+                bar.setSystemBarsBehavior(android.view.WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
+            }
+        }
+    }
+    @Override protected void onResume(){super.onResume();scene.onResume();hud.start();}
+    @Override protected void onPause(){hud.stop();scene.onPause();super.onPause();}
+    @Override public void onBackPressed(){
+        if(hud.home)finish();
+        else if(hud.game.paused)hud.pause(false);
+        else if(hud.story.panel!=0){hud.story.close();hud.start();}
+        else hud.pause(true);
+    }
+}

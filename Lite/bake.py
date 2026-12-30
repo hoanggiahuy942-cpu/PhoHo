@@ -1,0 +1,121 @@
+"""Bake the Blender export into small interleaved GLES buffers. No runtime JSON."""
+from pathlib import Path
+from math import sqrt, pi, cos, sin, atan2
+import json, struct
+
+root = Path(__file__).resolve().parent
+city = json.loads((root.parent / "Assets/Resources/city.json").read_text(encoding="utf-8"))
+out = root / "out/assets"
+out.mkdir(exist_ok=True,parents=True)
+
+def faces(mesh, far=False):
+    name = mesh["name"]
+    vs = list(zip(*[iter(mesh["v"])]*3))
+    for (i,j,k),color in zip(zip(*[iter(mesh["t"])]*3),mesh["c"]):
+        a,b,c=vs[i],vs[j],vs[k]
+        x,y,z=(v-u for u,v in zip(a,b))
+        X,Y,Z=(v-u for u,v in zip(a,c))
+        # The Blender export swaps Y/Z, so reverse the cross product for shading.
+        nx,ny,nz=Y*z-Z*y,Z*x-X*z,X*y-Y*x
+        size=sqrt(nx*nx+ny*ny+nz*nz)
+        if size<.000001: continue
+        nx/=size;ny/=size;nz/=size
+        if name=='Streets':
+            # Keep the top surface of road markings and ripples.
+            if ny<.8 and size<2: continue
+            if color in (0x84dacc,0x56c4bd,0x2b939d) and i%4!=0 and i%4!=1: continue
+        if name.startswith("Shop"):
+            if far and (size<.6 or nz<-.65): continue
+            if not far and size<.07 and not (abs(a[2]-.25)<.001 and color==0xfff2cd): continue
+        if name.startswith("Car") and size<.003: continue
+        if name=='Lake' and size<.028: continue
+        light=.74+.38*max(0,.45*nx+.82*ny-.36*nz)
+        rgb=tuple(min(255,round(((color>>s)&255)*light)) for s in (16,8,0))
+        mode=0
+        if name.startswith(('Car','Scooter')) and color not in (0x182330,0x202739):
+            mode=255 if color in (0xff3026,0xff3623,0xffffdd) else 100+round((ny+1)*3)*16+(round(atan2(nx,nz)*8/pi)%16)
+        elif name.endswith('Nam'):
+            # Skin wrap and warm edge lighting. Keep diffuse cloth and glass distinct.
+            if color in (0xdb8857,0xeea16c,0xae6452,0x152433):
+                rgb=tuple(min(255,v+h) for v,h in zip(rgb,(22,8,6)))
+            mode=10+round(atan2(nx,nz)*8/pi)%16
+        elif color==0xfff2cd and (name=='Lamp' or (name.startswith('Shop') and abs(a[2]-.25)<.002)):mode=255
+        yield a,b,c,(*rgb,mode)
+
+def ring():
+    for i in range(28):
+        def p(j,r):return r*cos(j*pi/14),.22,r*sin(j*pi/14)
+        yield p(i,3.5),p(i,3.85),p(i+1,3.85),(255,203,45)
+        yield p(i,3.5),p(i+1,3.5),p(i+1,3.85),(255,203,45)
+    for j in range(4):
+        for y in (2,4.4):
+            yield (0,y,0),(.88*cos(j*pi/2),3.2,.88*sin(j*pi/2)),(.88*cos((j+1)*pi/2),3.2,.88*sin((j+1)*pi/2)),(255,168+j*24,36)
+
+def shadow():
+    for j in range(10):
+        yield (0,0,0),(cos(j*pi/5),0,sin(j*pi/5)),(cos((j+1)*pi/5),0,sin((j+1)*pi/5)),(24,21,37,60)
+
+meshes={}
+def add(name,triangles,scale):
+    raw=bytearray()
+    for a,b,c,rgb in triangles:
+        for v in (a,b,c):
+            raw.extend(struct.pack("<hhhBBBB",*(round(q*scale) for q in v),*rgb[:3],rgb[3] if len(rgb)>3 else 0))
+    assert len(raw)>0 and len(raw)%30==0
+    meshes[name]=(scale,raw)
+for mesh in city["meshes"]:
+    name=mesh["name"]
+    add(name,faces(mesh),160 if name=='Streets' else 512)
+    if name.startswith('Shop'):add(name+'Far',faces(mesh,True),512)
+# Keep the skeleton, assign a distinct jacket and cap to each resident.
+for mesh in city["meshes"]:
+    if mesh['name'] not in ('Hero','Arm'): continue
+    for suffix,shirt in [('Mint',0x1aaf8a),('Blue',0x4874c8),('Pink',0xbe4381),('Police',0x245442)]:
+        m=mesh.copy()
+        m['c']=[shirt if c in (0xe95727,0x166664) else c for c in mesh['c']]
+        add(m['name']+suffix,faces(m),512)
+def kiosk():
+    def cube(x,y,z,w,h,d,rgb):
+        pts=[(x+i*w/2,y+j*h/2,z+k*d/2) for i in (-1,1) for j in (-1,1) for k in (-1,1)]
+        for a,b,c,e in [(0,1,3,2),(4,5,7,6),(0,4,6,2),(1,5,7,3),(2,3,7,6),(0,1,5,4)]:
+            yield pts[a],pts[b],pts[c],rgb
+            yield pts[c],pts[e],pts[a],rgb
+    yield from cube(0,.58,0,1,.96,2.5,(183,69,40))
+    yield from cube(0,1.1,0,1.15,.13,2.6,(255,206,106))
+    for z in [-1.1,1.1]:yield from cube(0,1.82,z,.08,1.48,.08,(123,67,43))
+    for i in range(9):
+        yield from cube(0,2.59,(i-4)*.36,2.3,.18,.36,(255,244,190) if i%2 else (236,66,49))
+    for i in range(6):yield from cube(0,1.23,(i-2.5)*.3,.56,.16,.2,(245,154,35))
+add('Kiosk',kiosk(),512)
+add('Gate',ring(),512)
+add('Shade',shadow(),512)
+from coast import bake
+bake(add)
+with (root.parent/'Assets/Resources/quarter.bytes').open('rb') as q:
+    def read(fmt):return struct.unpack('>'+fmt,q.read(struct.calcsize('>'+fmt)))
+    for _ in range(read('i')[0]):
+        name=q.read(read('H')[0]).decode()
+        scale,count=read('fi')
+        meshes[name]=(scale,q.read(count))
+    district=q.read()
+with (out/'city.bin').open('wb') as f:
+    def write(fmt,*v):f.write(struct.pack('>'+fmt,*v))
+    def text(s):
+        raw=s.encode('utf-8')
+        write('H',len(raw));f.write(raw)
+    write('i',len(meshes))
+    for name,(scale,raw) in meshes.items():
+        text(name);write('fi',scale,len(raw));f.write(raw)
+    for kind in ('static','car'):
+        items=[o for o in city['items'] if o['kind']==kind]
+        write('i',len(items))
+        for o in items:
+            text(o['name']);text(o['label'])
+            write('fff',o['x'],o['z'],o['angle']*pi/180)
+    write('i',len(city['walls']))
+    for b in city['walls']:write('ffff',b['x'],b['z'],b['w']/2,b['d']/2)
+    f.write(district)
+print('Meshes:',len(meshes),'VBO bytes:',sum(len(b) for s,b in meshes.values()))
+print('Triangles:',{n:len(b)//30 for n,(s,b) in meshes.items() if not n.startswith("Block")})
+from shadows import bake_shadows
+bake_shadows(city,out)

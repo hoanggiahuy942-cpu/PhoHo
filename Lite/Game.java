@@ -1,0 +1,200 @@
+package vn.phoho.lite;
+
+import java.io.DataInputStream;
+import java.io.IOException;
+import java.util.HashMap;
+import static java.lang.Math.*;
+
+/** Pure Java simulation. All updates run on the UI thread. */
+final class Game {
+    static final class Mesh {
+        final String name;
+        final float scale;
+        final int count;
+        int buffer;
+        Mesh(String name, float scale, int bytes) {
+            this.name=name; this.scale=scale; count=bytes/10;
+        }
+    }
+    static final class Object3d {
+        final Mesh mesh, distant;
+        final String label;
+        final float radius, startX, startZ, startAngle;
+        final boolean bike;
+        float x,z,a;
+        Object3d(Mesh mesh, Mesh distant, String label, float x, float z, float a) {
+            this.mesh=mesh; this.distant=distant; this.label=label;
+            startX=x; startZ=z; startAngle=a;
+            bike=mesh.name.startsWith("Scooter");
+            radius=bike?.69f:mesh.name.equals("Car0")?1.37f:mesh.name.equals("Hero")?.31f:1.78f;
+            reset();
+        }
+        void reset(){ x=startX; z=startZ; a=startAngle; }
+        float distance2(float px,float pz){ return (x-px)*(x-px)+(z-pz)*(z-pz); }
+    }
+    final HashMap<String,Mesh> meshes=new HashMap<>();
+    final Object3d[] buildings,cars;
+    final float[][] blocks;
+    final Object3d hero;
+    final Story story;
+    Object3d active,nearest;
+    static final float[] TX={-58,18,60,-26}, TZ={36,59,23,-59};
+    static final String[] NAMES={"Phố ven hồ","Phố sách","Cầu Thê Húc","Tháp Rùa"};
+    int score;
+    float speed,orbit,tilt,time,stride,messageTime,steer,throttle;
+    boolean brake,looking,paused,beach,old;
+    final Quarter quarter;
+    float savedX,savedZ,savedA;
+    void travel(){
+        if(old){quarter.travel();return;}
+        if(story.wanted>0||story.delivery>=0||story.timed()){
+            hint("Hoàn tất thử thách trước khi đi",2);return;
+        }
+        if(!walking()){hint("Xuống xe để đổi khu vực",2);return;}
+        if(!beach){
+            savedX=hero.x;savedZ=hero.z;savedA=hero.a;
+            hero.x=0;hero.z=0;hero.a=0;
+        }else{hero.x=savedX;hero.z=savedZ;hero.a=savedA;}
+        beach=!beach;speed=tilt=0;orbit=beach?.18f:.27f;
+        clearInput();story.setPlace();findCar();
+        hint(beach?"Bãi Hạ • Gặp Bảo ở đầu bãi":"Đã về Hà Nội",3);
+    }
+    int cameraMode;
+    float cameraZoom=1,cameraLift,filteredSteer;
+    void nextCamera(){
+        cameraMode=(cameraMode+1)%3;
+        hint(cameraMode==0?"Góc theo sau":cameraMode==1?"Góc gần":"Góc toàn cảnh",1.5f);
+    }
+    String message;
+
+    Game(DataInputStream in) throws IOException {
+        int count=in.readInt();
+        for(int i=0;i<count;i++){
+            String name=in.readUTF();
+            float scale=in.readFloat();
+            int bytes=in.readInt();
+            meshes.put(name,new Mesh(name,scale,bytes));
+            // GPU buffers are uploaded separately, also after EGL context loss.
+            while(bytes>0){
+                int n=in.skipBytes(bytes);
+                if(n==0){ in.readByte(); n=1; }
+                bytes-=n;
+            }
+        }
+        buildings=objects(in); cars=objects(in);
+        blocks=new float[in.readInt()][4];
+        for(float[] b:blocks)for(int i=0;i<4;i++)b[i]=in.readFloat();
+        hero=new Object3d(meshes.get("Hero"),null,"Đi bộ",-58.12f,-26,0);
+        quarter=new Quarter(this,in);
+        reset();
+        story=new Story(this);
+    }
+    private Object3d[] objects(DataInputStream in)throws IOException {
+        Object3d[] items=new Object3d[in.readInt()];
+        for(int i=0;i<items.length;i++){
+            String id=in.readUTF();
+            items[i]=new Object3d(meshes.get(id),meshes.get(id+"Far"),in.readUTF(),
+                    in.readFloat(),in.readFloat(),in.readFloat());
+        }
+        return items;
+    }
+    void reset(){
+        for(Object3d c:cars)c.reset();
+        hero.reset(); old=beach=false;active=hero; paused=false; score=0;
+        if(story!=null){story.close(); story.setPlace(); story.delivery=-1; story.wanted=0;story.cooldown=10; if(story.timed())story.chapter=2; story.revision++;}
+        speed=tilt=time=stride=0; orbit=.27f;
+        clearInput(); findCar(); hint("Chạm NÓI CHUYỆN để gặp Mai",6);
+    }
+    void clearInput(){filteredSteer=steer=throttle=0; brake=looking=false;}
+    void hint(String text,float seconds){message=text; messageTime=seconds;}
+    int stage(){return score%4;}
+    boolean walking(){return active==hero;}
+    void findCar(){
+        nearest=null;
+        if(beach)return;
+        float best=4.45f*4.45f;
+        if(old){if(quarter.vehicle.distance2(active.x,active.z)<best)nearest=quarter.vehicle;return;}
+        for(Object3d car:cars){
+            float d=car.distance2(active.x,active.z);
+            if(d<best){nearest=car;best=d;}
+        }
+    }
+    boolean wall(float x,float z,float r,boolean camera){
+        if(old)return quarter.wall(x,z,r);
+        if(beach)return !camera&&(abs(x)+r>32||z+r>15||z-r< -11.8f);
+        if(max(abs(x),abs(z))+r>128.6f)return true;
+        for(float[] b:blocks)if((!camera||b[2]<45)&&abs(x-b[0])<b[2]+r&&abs(z-b[1])<b[3]+r)return true;
+        return false;
+    }
+    boolean blocked(float x,float z,Object3d who){
+        if(wall(x,z,who.radius,false))return true;
+        if(beach)return false;
+        if(old)return who!=quarter.vehicle&&quarter.vehicle.distance2(x,z)<pow(who.radius+quarter.vehicle.radius,2);
+        for(Object3d c:cars){
+            float d=who.radius+c.radius;
+            if(who!=c && c.distance2(x,z)<d*d)return true;
+        }
+        return false;
+    }
+    void use(){
+        if(paused||story.panel!=Story.CLOSED)return;
+        if(beach){travel();return;}
+        if(walking()){
+            findCar();
+            if(nearest==null){hint("Đến gần một xe đang đỗ",2);return;}
+            active=nearest;
+            hint("Kéo lên để ga  •  Kéo xuống để lùi",3);
+        }else{
+            if(abs(speed)>1){hint("Phanh dừng xe trước khi xuống",2);return;}
+            for(int k=0;k<8;k++){
+                double a=active.a+PI/2+k*PI/4;
+                float x=active.x+(float)sin(a)*(active.radius+.85f);
+                float z=active.z+(float)cos(a)*(active.radius+.85f);
+                if(!blocked(x,z,hero)){
+                    hero.x=x;hero.z=z;hero.a=active.a;active=hero;
+                    break;
+                }
+            }
+            if(!walking()){hint("Hãy đỗ ở chỗ rộng hơn",2);return;}
+            messageTime=0;
+        }
+        speed=orbit=0;findCar();
+    }
+    static float clamp(float n,float lo,float hi){return min(hi,max(lo,n));}
+    void step(float dt){
+        if(paused||story.panel!=Story.CLOSED)return;
+        time+=dt;messageTime-=dt;
+        float t=1-(float)exp(-dt*7);
+        cameraZoom+=((cameraMode==0?1:cameraMode==1?.72f:1.36f)-cameraZoom)*t;
+        cameraLift+=((cameraMode==0?0:cameraMode==1?-.37f:2.9f)-cameraLift)*t;
+        Object3d p=active;
+        if(walking()){
+            speed=throttle*(beach&&hero.z>8?(brake?4.6f:2.8f):brake?(story.boost>0?10:7):4.1f);
+            p.a+=steer*dt*2.65f;
+        }else{
+            float top=23,turnRate=1.86f,power=9;
+            if(p.bike){
+                if(p.label.equals("Cub 50")){top=12;turnRate=2.9f;power=7;}
+                else if(p.label.equals("Wave Alpha")){top=18;turnRate=2.5f;power=9;}
+                else if(p.label.equals("Exciter")){top=23;turnRate=2.3f;power=12;}
+                else if(p.label.equals("Air Blade")){top=20;turnRate=2.15f;power=11;}
+                else {top=16;turnRate=2.65f;power=8;}
+                if(story.tuned){top+=3;power+=2;}
+            }
+            float acc=throttle*(speed*throttle<0?17:power)-speed*(abs(throttle)<.1f?.86f:.32f);
+            speed=brake?signum(speed)*max(0,abs(speed)-dt*27):clamp(speed+acc*dt,-7,top);
+            filteredSteer+=(steer-filteredSteer)*(1-(float)exp(-12*dt));
+            p.a+=filteredSteer*clamp(speed/3,-1,1)*dt*turnRate;
+        }
+        if(!looking && abs(speed)>.5f)orbit*=max(0,1-4*dt);
+        float x=p.x+(float)sin(p.a)*dt*speed,z=p.z+(float)cos(p.a)*dt*speed;
+        if(!blocked(x,z,p)){p.x=x;p.z=z;}
+        else{
+            if(!walking()&&abs(speed)>2)hint("Bị chặn • Lùi lại rồi đổi hướng",2);
+            speed=0;
+        }
+        stride+=abs(speed)*dt*2.95f;
+        if(walking())findCar();
+        story.tick(dt);
+    }
+}

@@ -1,0 +1,5 @@
+# Archives for phone users contain the native Android and Unity projects.
+Mobile export-ignore
+Docs/Lite.html export-ignore
+Docs/DiBo.png export-ignore
+Docs/LaiXe.png export-ignore

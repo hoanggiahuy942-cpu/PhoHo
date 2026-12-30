@@ -1,0 +1,208 @@
+package vn.phoho.lite;
+
+import java.io.*;
+import java.util.Locale;
+
+public final class GameTest {
+    static void check(boolean condition,String label){
+        if(!condition)throw new AssertionError(label);
+    }
+    static void run(Game g,int n){
+        for(int i=0;i<n;i++)g.step(.025f);
+    }
+    static void sample(Frame f,boolean minimum,String id)throws IOException{
+        f.build(16f/9,minimum);
+        System.out.printf("%s: %d draws, %d triangles%n",id,f.count,f.triangles);
+        try(PrintWriter out=new PrintWriter(new File("out/"+id+".txt"),"UTF-8")){
+            out.printf(Locale.ROOT,"%f %f %f %f %f %f %f %f %d%n",f.cx,f.cy,f.cz,f.s,f.c,
+                    f.down,f.horizontal,f.aspect,minimum?75:103);
+            for(int i=0;i<f.count;i++){
+                out.print(f.meshes[i].name);
+                for(int j=0;j<Frame.STRIDE;j++)out.print(" "+f.transforms[i*Frame.STRIDE+j]);
+                out.println();
+            }
+        }
+    }
+    static void visit(Game g,int npc){
+        Story s=g.story;
+        g.active=g.hero;g.speed=0;g.clearInput();
+        g.hero.x=s.px[npc];g.hero.z=s.pz[npc];
+        s.talk(); check(s.person==npc&&s.panel!=0,"dialogue "+npc);
+    }
+    static void storyTest(Game g,int ending){
+        g.reset(); Story s=g.story;
+        s.chapter=0;s.cash=60;s.ending=0;s.tuned=s.racing=false;
+        for(int j=0;j<5;j++){
+            visit(g,0);s.select(1);
+            check(s.panel==Story.GARAGE,"garage");
+            s.select(j);
+            check(g.active.bike&&g.active.label.equals(Story.BIKES[j]),"bike "+j);
+            g.use();check(g.walking(),"dismount");
+        }
+        visit(g,0);s.select(0);check(s.chapter==1&&s.cash==80,"accepted");
+        visit(g,1);s.select(0);check(s.chapter==2&&s.cash==70,"bought bread");
+        visit(g,2);s.select(0);check(s.timed(),"race");
+        s.deadline=.01f;run(g,2);check(s.chapter==2,"timeout");
+        visit(g,2);s.select(0);
+        for(int j=0;j<3;j++){
+            g.hero.x=s.targetX();g.hero.z=s.targetZ();
+            check(!g.blocked(g.hero.x,g.hero.z,g.hero),"clear checkpoint");
+            run(g,1);
+        }
+        check(s.chapter==6&&s.cash==130,"collected film");
+        visit(g,3);s.select(ending-1);check(s.chapter==7&&s.ending==ending,"choice");
+        visit(g,0);s.select(0);check(s.chapter==8&&s.racing&&s.panel==Story.RESULT,"finale");
+        s.select(0);
+        check(s.cash==(ending==1?230:310),"reward");
+        visit(g,1);s.select(1);check(s.boost>0,"coffee");
+        visit(g,1);s.select(2);check(s.tuned,"upgrade");
+        s.cooldown=0;
+        visit(g,3);s.select(1);s.select(0);check(s.wanted>0,"chase");
+        int before=s.cash;
+        s.talk(); check(s.wanted==0&&s.cash==before,"return bag");
+        s.cooldown=0;
+        visit(g,3);s.select(1);s.select(0);run(g,120);
+        check(s.wanted==0&&s.cash==before-30,"caught");
+        s.cooldown=0;
+        visit(g,3);s.select(1);s.select(0);
+        g.hero.x=-51.5f;g.hero.a=0;g.throttle=1;g.brake=true;run(g,700);
+        System.out.printf("Wanted %.2f cash %d was %d z %.1f police %.1f caught %d, escaped %d%n",s.wanted,s.cash,before,g.hero.z,s.policeZ,s.served,s.stolen);
+        check(s.wanted==0&&s.cash==before+10,"escape");
+        visit(g,3);s.select(0);check(s.delivery>=0,"take a job");
+        int pay=s.cash;visit(g,s.delivery);s.select(0);
+        check(s.delivery==-1&&s.cash==pay+45,"deliver");
+        visit(g,3);s.select(0);s.jobTime=.01f;run(g,2);
+        check(s.delivery==-1&&s.cash==pay+45,"late delivery");
+        s.journal();s.select(0);s.select(0);
+        check(s.chapter==0&&!s.racing&&s.cash==pay+45,"replay");
+        System.out.println("Story "+ending+" / garage, shop, chase and timer PASS");
+    }
+    public static void main(String[] args)throws IOException{
+        Performance perf=new Performance();
+        long stamp=1000000;
+        perf.rendered(stamp);
+        for(int t=0;t<75;t++){stamp+=40000000;perf.rendered(stamp);perf.tune(true);}
+        check(perf.fps==25&&perf.scale()==.875f,"sustained low FPS");
+        for(int t=0;t<1080;t++){stamp+=16666667;perf.rendered(stamp);perf.tune(true);}
+        check(perf.fps==60&&perf.scale()==1,"recovered FPS");
+        perf.rendered(stamp+1000000000);
+        check(perf.fps==0,"ignore pause");
+        Game game;
+        try(DataInputStream data=new DataInputStream(new BufferedInputStream(
+                new FileInputStream("out/assets/city.bin")))){
+            game=new Game(data);
+        }
+        Frame f=new Frame(game);
+        check(game.cars.length==19 && game.nearest.mesh.name.equals("Car0"),"initial state");
+        check(game.wall(0,0,1,false)&&game.wall(90,90,1,false)&&!game.wall(-60,0,1,false),"bounds");
+        sample(f,false,"normal");
+        int full=f.triangles;
+        sample(f,true,"minimum");
+        check(f.triangles<full,"lower complexity");
+        game.nextCamera();run(game,40);check(game.cameraZoom<.73f,"close camera");
+        game.nextCamera();run(game,40);check(game.cameraLift>2.8f,"overview camera");
+        game.nextCamera();run(game,40);check(Math.abs(game.cameraZoom-1)<.001f,"follow camera");
+        game.story.racing=true;
+        game.use();check(!game.walking(),"boarding");
+        sample(f,true,"car");
+        game.throttle=1;
+        run(game,80);game.use();check(!game.walking()&&game.speed>8,"moving exit");
+        game.paused=true; float prev=game.active.z;
+        run(game,30);check(game.active.z==prev,"pause");game.paused=false;
+        run(game,124);
+        check(game.score==1,"drive to first marker");
+        game.throttle=0;game.brake=true;run(game,60);
+        game.use();check(game.walking()&&!game.blocked(game.hero.x,game.hero.z,game.hero),"exit");
+        for(int i=1;i<4;i++){
+            game.hero.x=Game.TX[i];game.hero.z=Game.TZ[i];game.step(0);
+        }
+        check(game.score==4&&game.stage()==0,"lap");
+        game.reset();
+        for(Game.Object3d car:game.cars){
+            game.hero.x=car.x+1;game.hero.z=car.z;
+            game.use();check(game.active==car,"board "+car.label);
+            game.use();check(game.walking(),"leave "+car.label);
+        }
+        int peak=0;
+        for(int x=-120;x<=120;x+=10)for(int z=-120;z<=120;z+=10){
+            if(game.blocked(x,z,game.hero))continue;
+            game.hero.x=x;game.hero.z=z;
+            for(int a=0;a<8;a++){
+                game.hero.a=a*.785398f;
+                f.build(2.3f,true);
+                check(f.count>2&&f.count<768,"draw list");
+                peak=Math.max(peak,f.triangles);
+            }
+        }
+        System.out.println("Peak sampled triangles on minimum: "+peak);
+        storyTest(game,1);storyTest(game,2);
+        Story s=game.story;
+        check(!game.beach&&s.count==20,"city population");
+        game.travel();check(game.beach&&s.count==16,"go to beach");
+        int wallet=s.cash;
+        visit(game,0);s.select(0);check(s.beachTask==1,"beach mission");
+        game.hero.x=12;game.hero.z=11;run(game,2);check(s.beachTask==2,"collect lost ball");
+        visit(game,0);s.select(0);check(s.beachTask==0&&s.cash==wallet+50,"return ball");
+        visit(game,5);s.select(0);check(s.boost>0&&s.cash==wallet+40,"coconut");
+        for(int i=0;i<s.count;i++){
+            check(!game.blocked(s.px[i],s.pz[i],game.hero),"walkable beach "+i);
+            game.hero.x=s.px[i];game.hero.z=s.pz[i];
+            s.talk();check(s.panel==Story.SHORE,"beach conversation");s.close();
+            f.build(2f,false);
+        }
+        s.cooldown=0;visit(game,1);s.select(2);s.select(0);
+        check(s.fight&&s.wanted>0&&s.reach>0,"punch reaction");
+        game.travel();check(game.beach,"no travel during chase");
+        s.talk();check(s.wanted==0&&s.cash==wallet+25,"surrender");
+        game.travel();check(!game.beach&&s.count==20&&s.chapter==0,"return from beach");
+        for(int i=0;i<s.count;i++){
+            visit(game,i);s.close();
+        }
+        System.out.println("PASS 20 city NPCs, 16 beach NPCs, lost ball, coconut, strike and travel");
+        game.reset();
+        Quarter q=game.quarter;
+        q.travel();
+        check(game.old&&game.walking()&&game.nearest==q.rental,"enter quarter on foot");
+        check(q.current.name.equals("Phố Hàng Đào")&&!game.wall(Quarter.X,Quarter.Z,.31f,false),"Hàng Đào spawn");
+        check(game.meshes.get("Nam").count>game.meshes.get("Hero").count,"distinct player");
+        float moving=q.traffic[0].z;
+        run(game,10);
+        check(q.traffic[0].z!=moving,"moving scooter");
+        sample(f,false,"dao");
+        sample(f,true,"dao_min");
+        game.use();check(game.active==q.rental,"loan bike");
+        game.throttle=1;run(game,40);check(game.speed>3,"ride in quarter");
+        q.travel();check(game.old,"must stop first");
+        game.brake=true;run(game,16);game.clearInput();game.use();
+        check(game.walking(),"quarter dismount");
+        q.pin(1397,-240);
+        check(q.pinned&&!q.wall(q.gx,q.gz,.31f),"pin Phất Lộc");
+        for(Quarter.Node n:q.nodes)check(n.cost<3000,"disconnected graph");
+        game.hero.x=q.gx;game.hero.z=q.gz;run(game,2);
+        check(!q.pinned&&q.current.name.equals("Ngõ Phất Lộc"),"pin arrival and mission resume");
+        int before=s.cash;
+        for(int i=0;i<Quarter.GX.length;i++){
+            check(q.stage==i&&!q.wall(q.gx,q.gz,1.78f),"reachable stop "+i);
+            game.hero.x=q.gx;game.hero.z=q.gz;run(game,2);
+        }
+        check(s.cash==before+75&&q.stage==0,"quarter reward");
+        int largest=0,draws=0;
+        for(Quarter.Road r:q.roads){
+            game.hero.x=r.a.x+r.dx*.5f;game.hero.z=r.a.z+r.dz*.5f;
+            check(!q.wall(game.hero.x,game.hero.z,.31f),"road blocked "+r.name);
+            game.hero.a=(float)Math.atan2(r.dx,r.dz);
+            q.track();s.placeWalkers();
+            f.build(2.22f,false);
+            draws=Math.max(draws,f.count);largest=Math.max(largest,f.triangles);
+            for(int j=0;j<f.count;j++)check(f.meshes[j]!=null,"missing mesh");
+        }
+        q.travel();check(!game.old&&game.walking()&&game.hero.x==game.hero.startX,"back at lake");
+        game.use();Game.Object3d initial=game.active;
+        float sx=initial.x,sz=initial.z;
+        q.travel();check(game.old&&q.vehicle==initial&&game.active==initial,"drive to quarter");
+        game.use();check(game.walking(),"park in quarter");
+        q.travel();check(!game.old&&game.active==initial&&initial.x==sx&&initial.z==sz,"car restored");
+        System.out.println("PASS "+q.roads.length+" segments, map pin, 5 stops, traffic, motorcycle and car. Sampled peaks "+draws+" draws, "+largest+" triangles");
+        System.out.println("PASS");
+    }
+}
