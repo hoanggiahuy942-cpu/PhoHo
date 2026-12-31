@@ -207,7 +207,7 @@ final class StreetRenderer implements GLSurfaceView.Renderer {
                 last=m.buffer;glBindBuffer(GL_ARRAY_BUFFER,last);
                 glVertexAttribPointer(0,3,GL_SHORT,false,10,0);
                 glVertexAttribPointer(1,4,GL_UNSIGNED_BYTE,true,10,6);
-                glUniform1f(limb,m.name.equals("Gate")?-1:(m.name.startsWith("Leg")||m.name.startsWith("Arm")?1:0));
+                glUniform1f(limb,m.name.equals("Gate")?-1:(m.name.startsWith("Leg")||m.name.startsWith("Arm")||m.name.startsWith("Tire")?1:0));
             }
             glUniform4fv(style,1,frame.transforms,i*Frame.STRIDE+8);
             glUniform4fv(model,1,frame.transforms,i*Frame.STRIDE);

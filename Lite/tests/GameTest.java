@@ -81,6 +81,41 @@ public final class GameTest {
         for(int i=0;i<f.count;i++)if(f.meshes[i].name.startsWith(prefix))return true;
         return false;
     }
+    static void garage(Game g,Frame f){
+        for(int index=0;index<3;index++){
+            g.reset();
+            int cash=g.story.cash,chapter=g.story.chapter;
+            Game.Object3d bike=g.showcase[index];
+            float before=g.time;
+            g.openGarage();g.focusBike(index);
+            run(g,100);
+            check(g.showroom&&g.time==before&&g.walking(),"garage freezes simulation");
+            f.build(16f/9,true);
+            check(f.count==4&&drawn(f,"Studio")&&drawn(f,bike.mesh.name)
+                    &&drawn(f,"Tire")&&f.triangles<11000,"studio geometry "+index);
+            g.closeGarage(false);
+            check(g.walking()&&bike.x==bike.startX&&bike.z==bike.startZ,"cancel preview");
+            g.openGarage();g.closeGarage(true);
+            check(g.active==bike&&!g.showroom&&!g.blocked(bike.x,bike.z,bike),"take bike "+index);
+            check(g.story.chapter==chapter&&g.story.cash==cash,"free ride");
+            g.throttle=1;run(g,12);
+            check(bike.roll>0&&g.speed>2,"drive and roll "+index);
+            f.build(16f/9,true);
+            check(drawn(f,"RideLegNam")&&drawn(f,"Tire")&&drawn(f,bike.mesh.name),"detailed rider");
+            g.brake=true;run(g,12);
+            float stopped=bike.roll;
+            run(g,4);check(g.speed==0&&bike.roll==stopped,"stop wheel");
+            g.brake=false;g.throttle=-1;run(g,6);
+            check(g.speed<0&&bike.roll<stopped,"reverse wheel");
+            g.clearInput();g.brake=true;run(g,6);g.use();
+            check(g.walking(),"leave chosen bike");
+        }
+        g.reset();
+        g.story.wanted=1;g.openGarage();check(!g.showroom,"no garage during pursuit");
+        g.story.wanted=0;g.story.delivery=1;g.openGarage();check(!g.showroom,"no garage during delivery");
+        g.reset();
+        System.out.println("PASS 3 bikes, garage, cancel, forward, brake, reverse, dismount");
+    }
     static void landmarks(Game g,Frame f){
         float x=g.hero.x,z=g.hero.z;
         g.weather();run(g,90);check(g.dusk==1&&g.daylight==0,"rain");
@@ -181,6 +216,7 @@ public final class GameTest {
             game=new Game(data);
         }
         Frame f=new Frame(game);
+        garage(game,f);
         landmarks(game,f);
         streets(game,f);
         check(game.cars.length==19 && game.nearest.mesh.name.equals("Car0"),"initial state");

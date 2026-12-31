@@ -52,7 +52,7 @@ final class Quarter {
         Game.Mesh bike;
         Road lane;
         boolean reverse,car,braking;
-        float t,x,z,a,speed,lean,skip,retry;
+        float t,x,z,a,speed,lean,skip,retry,roll;
         void drive(Game.Object3d player,float dt,int id){
             float dx=player.x-x,dz=player.z-z;
             float ahead=dx*(float)sin(a)+dz*(float)cos(a);
@@ -119,6 +119,7 @@ final class Quarter {
                     rider.speed=min(rider.speed,other.speed*.88f);rider.braking=true;
                 }
             }
+            rider.roll=(rider.roll+step*rider.speed/(rider.bike.name.equals("Scooter4")?.264f:.286f))%6.2831855f;
             rider.t+=(rider.reverse?-1:1)*step*rider.speed/r.length;
             if(rider.t>1||rider.t<0){
                 Node end=rider.reverse?r.a:r.b;
@@ -149,6 +150,7 @@ final class Quarter {
             if(dt>0&&g.active.distance2(r.x,r.z)>39*39&&r.skip<.2f)continue;
             float step=r.skip;r.skip=0;
             r.drive(g.active,step,i);
+            r.roll=(r.roll+step*r.speed/(r.bike.name.equals("Scooter4")?.264f:.286f))%6.2831855f;
             r.t=(r.t+r.speed*step)%460;
             int side=(int)(r.t/115);
             float t=r.t-side*115-57.5f;
@@ -207,7 +209,7 @@ final class Quarter {
         for(int i=0;i<traffic.length;i++){
             traffic[i]=new Rider();
             traffic[i].car=i%3==2;
-            traffic[i].bike=g.meshes.get(traffic[i].car?"Car"+(i%4):"Scooter"+i%5);
+            traffic[i].bike=g.meshes.get(traffic[i].car?"Car"+(i%4):"Scooter"+(i==6?5:i%5));
         }
         Game.Object3d wave=null;
         for(Game.Object3d v:g.cars)if(v.label.equals("Wave Alpha"))wave=v;

@@ -63,7 +63,7 @@ void main(){
         }
     }else if(material==85.)surface.w=-1.;
     else if(material==40.){color*=style.rgb;surface.w=-6.;}
-    else if(material>=42.&&material<=53.){
+    else if(material>=42.&&material<=54.){
         // 42 tường, 43 đá tháp, 44 vỏ cây, 45 lá, 46 vải, 47 da,
         // 48 đường lát đá, 49 ảnh phản chiếu, 50 gạch hè, 51 cỏ, 52 biển hiệu, 53 vách nhà phía xa.
         surface.w=40.-material;

@@ -9,6 +9,10 @@ final class Frame {
     static final int STRIDE=12;
     final Effects fx=new Effects(this);
     float dusk,day;
+    private final Mesh[] streetBikes=new Mesh[6];
+    private final Mesh[] rims=new Mesh[4];
+    private int seat;
+    private float bank;
     final Mesh[] dining=new Mesh[3];
     final Mesh[] treeLOD=new Mesh[3];
     final Mesh[] stands=new Mesh[3],locals=new Mesh[4];
@@ -29,6 +33,11 @@ final class Frame {
         for(int i=5;i<9;i++){
             shirts[i]=game.meshes.get("Swim"+(i-5));sleeves[i]=game.meshes.get("ArmBeach");
         }
+        streetBikes[1]=game.meshes.get("Street1");
+        streetBikes[4]=game.meshes.get("Street4");
+        streetBikes[5]=game.meshes.get("Street5");
+        rims[0]=game.meshes.get("TireWaveBack");rims[1]=game.meshes.get("TireWaveFront");
+        rims[2]=game.meshes.get("TireBladeBack");rims[3]=game.meshes.get("TireBladeFront");
         gate=game.meshes.get("Gate");shade=game.meshes.get("Shade");
         for(int i=0;i<5;i++){
             shirts[i]=game.meshes.get(i==0?"Nam":"Hero");
@@ -57,8 +66,8 @@ final class Frame {
         transforms[i+6]=width;transforms[i+7]=length;
         transforms[i+8]=(cloth>>16)/255f;transforms[i+9]=((cloth>>8)&255)/255f;
         transforms[i+10]=(cloth&255)/255f;transforms[i+11]=0;
-        // The two limb meshes use the last pair for their X-axis rotation.
-        if(mesh==leg||mesh==namLeg||mesh.name.startsWith("Arm")){transforms[i+6]=(float)sin(swing);transforms[i+7]=(float)cos(swing);}
+        // Các chi và bánh xe đều quay quanh trục X cục bộ.
+        if(mesh==leg||mesh==namLeg||mesh.name.startsWith("Arm")||mesh.name.startsWith("Tire")){transforms[i+6]=(float)sin(swing);transforms[i+7]=(float)cos(swing);}
     }
     private void actor(float x,float z,float a,float swing,boolean bike,int color){
         actor(x,z,a,swing,bike,color,-1);
@@ -74,7 +83,13 @@ final class Frame {
         if(startled){a=(float)atan2(x-game.active.x,z-game.active.z);y+=.14f*abs((float)sin(st.reaction*5));}
         if(role==Story.BALL)y+=.28f*max(0,(float)cos(game.time*3+id*PI));
         if(!bike&&!wet)add(shade,x,game.beach?.226f:.081f,z,0,0,.42f,.42f);
-        if(bike){x-=(float)sin(a)*.174f;z-=(float)cos(a)*.174f;}
+        int riderStart=count;
+        if(bike){
+            boolean fitted=seat==1||seat==4||seat==5;
+            float offset=fitted?(seat==4?.306f:.292f):.174f;
+            if(fitted)y=seat==4?.032f:.018f;
+            x-=(float)sin(a)*offset;z-=(float)cos(a)*offset;
+        }
         boolean local=color>0&&color<=4;
         int face=bike||color==4?3:role==Story.SELL?2:id&1;
         add(local?locals[face]:shirts[color],x,y,z,a,0,1,1);
@@ -101,6 +116,15 @@ final class Frame {
             add(color==0?namLeg:color>=5?foot:leg,x+i*.093f*dx,y+.84f,z+i*.093f*dz,a,i*swing,1,1);
             add(color==0&&i<0?game.meshes.get("ArmFree"):sleeves[color],x+i*width*dx,y+1.32f,z+i*width*dz,a,arm,1,1);
         }
+        if(bike&&bank!=0){
+            // Cùng góc nghiêng từ mặt đường cho cả thân, tay, chân và xe.
+            for(int j=riderStart;j<count;j++){
+                int k=j*STRIDE;
+                float correction=bank*(transforms[k+1]-.045f);
+                transforms[k]-=dx*correction;transforms[k+2]-=dz*correction;
+                transforms[k+11]=bank;
+            }
+        }
         cloth=0xffffff;
         if(id>=0&&!wet&&!startled){
             if(role==Story.PHOTO||role==Story.READ){
@@ -113,29 +137,46 @@ final class Frame {
         if(color==0&&st.wanted>0&&!st.fight)
             add(game.meshes.get("Bag"),x+.29f*dx,y+.72f,z+.29f*dz,a,0,1,1);
     }
-    void vehicle(Mesh mesh,float x,float z,float a,boolean bike,boolean moving,boolean braking,float lean,boolean low){
+    void vehicle(Mesh mesh,float x,float z,float a,boolean bike,boolean moving,boolean braking,float lean,boolean low,float roll){
         float dx=x-cx,dz=z-cz;
         boolean lod=dx*dx+dz*dz>(low?17*17:29*29);
         boolean mini=mesh.name.equals("Car0");
         boolean lamps=moving&&dusk>.36f;
-        if(!lod)add(shade,x,.078f,z,a,0,bike?.47f:1.13f,bike?1:mini?1.83f:2.52f);
-        add(lod?game.meshes.get(bike?"MotoFar":"AutoFar"):mesh,x,.045f,z,a,0,1,1);
+        seat=bike?mesh.name.charAt(7)-'0':0;
+        bank=lean;
+        float floor=game.showroom?0:.045f;
+        if(!lod&&!game.showroom)add(shade,x,.078f,z,a,0,bike?.47f:1.13f,bike?1:mini?1.83f:2.52f);
+        Mesh body=mesh;
+        if(lod)body=game.meshes.get(bike?"MotoFar":"AutoFar");
+        else if(bike&&streetBikes[seat]!=null){
+            if(game.showroom||(moving&&mesh==game.active.mesh&&x==game.active.x&&z==game.active.z)||dx*dx+dz*dz<(low?12:30)){
+                boolean blade=seat==4;
+                float axle=blade?.645f:.6125f,r=blade?.264f:.286f;
+                float s=(float)sin(a),c=(float)cos(a);
+                for(int i=-1;i<=1;i+=2){
+                    add(rims[(blade?2:0)+(i>0?1:0)],x+i*axle*s-c*lean*r,floor+r,
+                        z+i*axle*c+s*lean*r,a,roll,1,1);
+                    transforms[(count-1)*STRIDE+11]=lean;
+                }
+            }else body=streetBikes[seat];
+        }
+        add(body,x,floor,z,a,0,1,1);
         int at=(count-1)*STRIDE;
         transforms[at+8]=braking?1:0;transforms[at+9]=lamps?1:0;transforms[at+11]=lean;
-        if(moving)fx.car(x,z,a,bike,mini,braking,lamps);
+        if(moving)fx.car(x,z,a,bike,mini,braking,lamps,seat);
 
     }
     void parked(Object3d car,boolean low){
         boolean active=car==game.active;
         float lean=active?game.filteredSteer*Game.clamp(game.speed/8,-1,1)*(car.bike?-.19f:.056f):0;
         vehicle(car.mesh,car.x,car.z,car.a,car.bike,active,active&&(game.brake||
-                game.speed*game.throttle<0||abs(game.speed)<.15f),lean,low);
+                game.speed*game.throttle<0||abs(game.speed)<.15f),lean,low,car.roll);
     }
     void streetLife(boolean low){
         for(Quarter.Rider r:game.quarter.traffic){
             if((game.old&&r.lane==null)||!visible(r.x,r.z,2.6f,low?38:56))continue;
-            vehicle(r.bike,r.x,r.z,r.a,!r.car,true,r.braking,r.lean,low);
-            if(!r.car&&meshes[count-1]==r.bike)actor(r.x,r.z,r.a,0,true,1);
+            vehicle(r.bike,r.x,r.z,r.a,!r.car,true,r.braking,r.lean,low,r.roll);
+            if(!r.car&&meshes[count-1]!=game.meshes.get("MotoFar"))actor(r.x,r.z,r.a,0,true,1);
         }
         Story st=game.story;
         for(int i=Market.FIRST;i<st.market.end;i++){
@@ -191,6 +232,17 @@ final class Frame {
     void build(float ratio,boolean minimum){
         aspect=ratio;count=triangles=fx.size=0;dusk=game.dusk;day=game.daylight;
         Object3d p=game.active;
+        if(game.showroom){
+            float a=game.azimuth;
+            down=(float)sin(game.elevation);horizontal=(float)cos(game.elevation);
+            s=(float)sin(a);c=(float)cos(a);
+            cx=-s*horizontal*4.2f;cz=-c*horizontal*4.2f;cy=.581f+down*4.2f;
+            focal=min(4.21f,aspect*2.74f)/(1+(.14f+.61f*abs(c))*down+.082f*abs(c));
+            day=2;dusk=0;
+            add(game.meshes.get("Studio"),0,0,0,0,0,1,1);
+            vehicle(game.showcase[game.modelIndex].mesh,0,0,0,true,false,false,0,false,0);
+            return;
+        }
         float a=p.a+game.orbit,d=(game.walking()?5.45f:p.bike?6.4f:8.45f)*game.cameraZoom,free=d;
         s=(float)sin(a);c=(float)cos(a);
         for(float i=.5f;i<d;i+=.32f)
@@ -252,6 +304,8 @@ final class Frame {
         }
         if(!game.beach)streetLife(minimum);
         fx.weather(game.time,minimum);
+        seat=p.bike?p.mesh.name.charAt(7)-'0':0;
+        bank=p.bike?game.filteredSteer*Game.clamp(game.speed/8,-1,1)*-.19f:0;
         if(!game.vista&&(game.walking()||p.bike))actor(p.x,p.z,p.a,(float)sin(game.stride)*min(1,abs(game.speed))*.57f,p.bike,0);
         Story story=game.story;
         if(!game.beach&&!game.old&&visible(-51.7f,33,2,45))add(game.meshes.get("Kiosk"),-51.7f,0,33,0,0,1,1);

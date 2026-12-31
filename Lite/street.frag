@@ -26,16 +26,27 @@ vec3 env(vec3 r){
     return mix(e,e.bgr*vec3(.44,.54,.62),dusk);
 }
 void main(){
+    bool studio=day>1.5;
+    float daylight=min(day,1.);
     vec3 sun=normalize(vec3(-.216,.129,.968));
     vec3 d=normalize(world-eye);
     float halo=exp(-6.2*distance(sun,d))*(1.-dusk);
-    halo*=1.-day;
-    vec3 key=mix(mix(vec3(.98,.81,.728),vec3(.44,.46,.565),dusk),vec3(.913,.93,.963),day);
+    halo*=1.-daylight;
+    vec3 key=mix(mix(vec3(.98,.81,.728),vec3(.44,.46,.565),dusk),vec3(.913,.93,.963),daylight);
     vec3 rgb=color*key;
     rgb+=mix(vec3(.02,.009,.051),vec3(.036,.017,.077),dusk);
-    rgb=mix(rgb,color*key+vec3(.012,.017,.023),day);
+    rgb=mix(rgb,color*key+vec3(.012,.017,.023),daylight);
     float mode=floor(-surface.w+.5);
     vec2 wallUV=vec2(world.x+world.z,-world.y);
+    if(mode==14.){
+        // Bóng tiếp xúc mềm dưới lốp và khối động cơ trên sàn liền phông.
+        vec2 p=abs(world.xz);
+        vec2 t=vec2(p.x,p.y-.625);
+        float shade=.39*exp(-dot(p*p,vec2(11.,1.86)))+.48*exp(-dot(t*t,vec2(180.,34.)));
+        vec3 floorCol=mix(vec3(.748,.779,.806),vec3(.893,.913,.923),smoothstep(.5,5.,length(p)));
+        gl_FragColor=vec4(floorCol*(1.-shade),1.);
+        return;
+    }
     if(mode==12.){
         rgb=texture2D(signs,surface.xy).rgb*mix(vec3(.98,.97,.93),vec3(1.24,.96,.71),dusk);
     }else if(mode==5.){
@@ -70,7 +81,7 @@ void main(){
         if(ripple>.77)discard;
         rgb=mix(vec3(.24,.352,.29),rgb,.42+.29*ripple)*(1.-dusk*.6);
     }else if(surface.w>1.9){
-        rgb=color*(1.+.35*dusk-.39*day);
+        rgb=studio?color*1.28:color*(1.+.35*dusk-.39*daylight);
     }else if(surface.w>0.){
         // Lớp sơn bóng kết hợp ảnh môi trường với đốm phản quang hẹp.
         vec3 r=normalize(surface.xyz);
@@ -78,10 +89,16 @@ void main(){
         const float metallic=.63;
         vec3 f0=mix(vec3(.04),color,metallic);
         float flash=pow(max(dot(r,sun),0.),2./(coatRoughness*coatRoughness));
-        vec3 reflected=env(r)*mix(vec3(1.,.77,.54),vec3(1.),day);
-        rgb=mix(rgb,reflected,surface.w)+reflected*f0*.19;
-        rgb+=vec3(1.,.79,.45)*flash*1.28*(1.-dusk);
-    }else if(world.y<.16){
+        vec3 reflected=env(r)*mix(vec3(1.,.77,.54),vec3(1.),daylight);
+        if(studio){
+            // Vệt phản chiếu đèn mềm trên lớp sơn.
+            float strip=smoothstep(.16,.27,r.y)*(1.-smoothstep(.39,.56,r.y));
+            reflected=mix(vec3(.20,.24,.30),vec3(.87,.935,1.),smoothstep(-.3,.9,r.y));
+            reflected+=vec3(.51,.52,.49)*strip;
+            rgb=rgb*(.83+.29*max(0.,r.y))+reflected*(surface.w*.56+.042);
+        }else rgb=mix(rgb,reflected,surface.w)+reflected*f0*.19;
+        if(!studio)rgb+=vec3(1.,.79,.45)*flash*1.28*(1.-dusk);
+    }else if(!studio&&world.y<.16){
         vec2 atlas=world.x>400.?vec2((world.x-512.)/1024.,.75+world.z/2048.):
             vec2(.5,.25)+world.xz*vec2(3.5/1024.,3.5/2048.);
         vec2 p=world.xz;
@@ -90,10 +107,10 @@ void main(){
             float wave=texture2D(asphalt,vec2(p.x*.031,p.y*.077+clock*.019)).b*2.-1.;
             vec3 r=reflect(d,normalize(vec3(.025*wave,1.,.028*wave)));
             float ripple=texture2D(asphalt,p*vec2(.019,.18)-clock*.015).g;
-            vec3 lake=mix(vec3(.13,.27,.28),vec3(.34,.449,.36),day);
-            vec3 waterSky=mix(vec3(.95,.55,.31),vec3(.65,.744,.76),day);
+            vec3 lake=mix(vec3(.13,.27,.28),vec3(.34,.449,.36),daylight);
+            vec3 waterSky=mix(vec3(.95,.55,.31),vec3(.65,.744,.76),daylight);
             rgb=mix(lake,waterSky,.10+.4*fresnel+.115*wave+.14*ripple)*(1.-dusk*.73);
-            rgb+=vec3(1.,.64,.23)*(1.-day)*pow(max(dot(r,sun),0.),49.)*(1.-dusk);
+            rgb+=vec3(1.,.64,.23)*(1.-daylight)*pow(max(dot(r,sun),0.),49.)*(1.-dusk);
         }else{
             bool tavern=abs(world.x-(1192.+.135*(world.z+226.)))<4.5&&world.z> -284.&&world.z< -198.;
             if(mode==8.||mode==10.||(tavern&&mode==1.)){
@@ -105,7 +122,7 @@ void main(){
                 rgb*=.18+texture2D(road,p*.19).rgb*2.35;
                 vec4 tex=texture2D(asphalt,p*.133);
                 float rough=max(.085,tex.b-.24*dusk);
-                float wet=(1.-smoothstep(.17,.68,rough))*(1.-.93*day);
+                float wet=(1.-smoothstep(.17,.68,rough))*(1.-.93*daylight);
                 vec2 slope=(tex.rg-.5)*(.032+.118*rough);
                 vec3 r=reflect(d,normalize(vec3(slope.x,1.,slope.y)));
                 rgb*=.91+.19*tex.a-.18*wet;
@@ -118,11 +135,11 @@ void main(){
     }
     float m=max(distanceZ-7.,0.)/lens.z;
     if(lens.y>3.)m*=.58;
-    float mist=1.-exp(-mix(3.7,1.56,day)*m*m);
+    float mist=1.-exp(-mix(3.7,1.56,daylight)*m*m);
     vec3 fog=mix(vec3(1.,.56,.355),vec3(.212,.164,.349),dusk)+vec3(.94,.54,.2)*halo;
-    fog=mix(fog,vec3(.816,.86,.869),day);
+    fog=mix(fog,vec3(.816,.86,.869),daylight);
     vec3 mapped=film(rgb+vec3(.24,.086,.023)*halo);
     vec3 neutral=mix(vec3(dot(rgb,vec3(.299,.587,.114))),rgb,.81);
-    mapped=mix(mapped,neutral,day*.81);
+    mapped=mix(mapped,neutral,daylight*.81);
     gl_FragColor=vec4(mix(mapped,fog,mist),opacity);
 }

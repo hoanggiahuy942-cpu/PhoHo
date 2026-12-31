@@ -21,7 +21,7 @@ final class Game {
         final String label;
         final float radius, startX, startZ, startAngle;
         final boolean bike;
-        float x,z,a;
+        float x,z,a,roll;
         Object3d(Mesh mesh, Mesh distant, String label, float x, float z, float a) {
             this.mesh=mesh; this.distant=distant; this.label=label;
             startX=x; startZ=z; startAngle=a;
@@ -29,7 +29,7 @@ final class Game {
             radius=bike?.69f:mesh.name.equals("Car0")?1.37f:mesh.name.equals("Hero")?.31f:1.78f;
             reset();
         }
-        void reset(){ x=startX; z=startZ; a=startAngle; }
+        void reset(){ roll=0; x=startX; z=startZ; a=startAngle; }
         float distance2(float px,float pz){ return (x-px)*(x-px)+(z-pz)*(z-pz); }
     }
     final HashMap<String,Mesh> meshes=new HashMap<>();
@@ -67,6 +67,35 @@ final class Game {
         beach=!beach;speed=tilt=0;orbit=beach?.18f:.27f;
         clearInput();story.setPlace();findCar();
         hint(beach?"Bãi Hạ • Gặp Bảo ở đầu bãi":"Đã về Hà Nội",3);
+    }
+    // Xem xe độc lập với đồng hồ và vị trí người chơi trong thành phố.
+    final Object3d[] showcase=new Object3d[3];
+    boolean showroom;
+    int modelIndex;
+    float azimuth,elevation;
+    boolean canBrowse(){
+        return walking()&&!beach&&!old&&!vista&&!paused&&story.panel==Story.CLOSED
+                &&story.wanted<=0&&!story.timed()&&story.delivery<0;
+    }
+    void openGarage(){
+        if(!canBrowse())return;
+        clearInput();showroom=true;speed=0;
+        focusBike(modelIndex);
+    }
+    void focusBike(int id){
+        modelIndex=(id+showcase.length)%showcase.length;
+        azimuth=modelIndex==2?-2.23f:-1.57f;
+        elevation=modelIndex==2?.175f:.066f;
+    }
+    void closeGarage(boolean ride){
+        if(!showroom)return;
+        showroom=false;clearInput();
+        if(!ride)return;
+        Object3d choice=showcase[modelIndex];
+        if(!placeBike(choice))return;
+        active=choice;speed=orbit=tilt=0;
+        cameraMode=1;cameraZoom=.72f;cameraLift=-.37f;
+        hint("Đã lên "+choice.label+"  •  Giữ GA để đi",2.5f);
     }
     boolean vista;
     float backX,backZ,backA,backOrbit,backTilt;
@@ -116,6 +145,12 @@ final class Game {
             }
         }
         buildings=objects(in); cars=objects(in);
+        for(Object3d o:cars){
+            if(o.mesh.name.equals("Scooter1"))showcase[0]=o;
+            if(o.mesh.name.equals("Scooter5"))showcase[1]=o;
+            if(o.mesh.name.equals("Scooter4")&&o.startZ<0)showcase[2]=o;
+        }
+        for(Object3d choice:showcase)if(choice==null)throw new IOException("Missing garage bike");
         blocks=new float[in.readInt()][4];
         for(float[] b:blocks)for(int i=0;i<4;i++)b[i]=in.readFloat();
         hero=new Object3d(meshes.get("Hero"),null,"Đi bộ",-58.12f,-26,0);
@@ -134,9 +169,10 @@ final class Game {
     }
     void reset(){
         for(Object3d c:cars)c.reset();
-        hero.reset(); vista=old=beach=false;active=hero; paused=false; score=0;
+        hero.reset(); showroom=vista=old=beach=false;active=hero; paused=false; score=0;
         if(story!=null){story.close(); story.setPlace(); story.delivery=-1; story.wanted=0;story.cooldown=10; if(story.timed())story.chapter=2; story.revision++;}
         speed=tilt=time=stride=0; orbit=.27f;
+        cameraMode=0;cameraZoom=1;cameraLift=0;
         clearInput(); findCar(); hint("Chạm NÓI CHUYỆN để gặp Mai",6);
     }
     void clearInput(){filteredSteer=steer=throttle=0; brake=looking=false;}
@@ -182,20 +218,27 @@ final class Game {
     void summon(){
         Object3d ride=old?quarter.vehicle:null;
         if(!old)for(Object3d c:cars)if(c.bike&&(ride==null||c.distance2(hero.x,hero.z)<ride.distance2(hero.x,hero.z)))ride=c;
-        if(ride!=null)for(int i=0;i<16;i++){
-            float a=hero.a+orbit+i*.392699f;
+        placeBike(ride);
+    }
+    private boolean placeBike(Object3d ride){
+        // Ưu tiên đường thoáng phía trước xe để người lái có thể tăng ga ngay.
+        float direction=hero.a+orbit;
+        if(ride!=null)for(int i=0;i<32;i++){
+            float a=direction+(i%16)*.392699f;
             float x=hero.x+3*(float)sin(a),z=hero.z+3*(float)cos(a);
             if(blocked(x,z,ride))continue;
+            if(i<16&&(blocked(x+1.6f*(float)sin(direction),z+1.6f*(float)cos(direction),ride)||
+                    blocked(x+3.2f*(float)sin(direction),z+3.2f*(float)cos(direction),ride)))continue;
             boolean occupied=false;
             for(int j=0;j<story.count;j++)if(hypot(x-story.px[j],z-story.pz[j])<ride.radius+.4)occupied=true;
             if(occupied)continue;
             ride.x=x;ride.z=z;ride.a=hero.a+orbit;findCar();
-            hint("Xe đã tới • Chạm LÊN XE",3);return;
+            hint("Xe đã tới • Chạm LÊN XE",3);return true;
         }
-        hint("Ra đường rộng để gọi xe",2);
+        hint("Ra đường rộng để gọi xe",2);return false;
     }
     void use(){
-        if(paused||story.panel!=Story.CLOSED)return;
+        if(paused||showroom||story.panel!=Story.CLOSED)return;
         if(beach){travel();return;}
         if(walking()){
             findCar();
@@ -220,7 +263,7 @@ final class Game {
     }
     static float clamp(float n,float lo,float hi){return min(hi,max(lo,n));}
     void step(float dt){
-        if(paused||story.panel!=Story.CLOSED)return;
+        if(paused||showroom||story.panel!=Story.CLOSED)return;
         time+=dt;messageTime-=dt;
         daylight+=clamp((morning&&!night?1:0)-daylight,-dt*.52f,dt*.52f);
         dusk+=clamp((night?1:0)-dusk,-dt*.52f,dt*.52f);
@@ -243,7 +286,7 @@ final class Game {
             float top=23,turnRate=1.86f,power=9;
             if(p.bike){
                 if(p.label.equals("Cub 50")){top=12;turnRate=2.9f;power=7;}
-                else if(p.label.equals("Wave Alpha")){top=18;turnRate=2.5f;power=9;}
+                else if(p.label.startsWith("Wave Alpha")){top=18;turnRate=2.5f;power=9;}
                 else if(p.label.equals("Exciter")){top=23;turnRate=2.3f;power=12;}
                 else if(p.label.equals("Air Blade")){top=20;turnRate=2.15f;power=11;}
                 else {top=16;turnRate=2.65f;power=8;}
@@ -263,6 +306,8 @@ final class Game {
             if(!walking()&&abs(speed)>2)hint("Bị chặn • Lùi lại rồi đổi hướng",2);
             speed=0;
         }
+        // Va vào tường hoặc giữ phanh thì bánh ngừng quay, lùi thì đảo chiều.
+        if(p.bike)p.roll=(p.roll+dt*speed/(p.mesh.name.equals("Scooter4")?.264f:.286f))%6.2831855f;
         stride+=abs(speed)*dt*2.95f;
         if(walking())findCar();
         if(!walking())story.impact(startX,startZ);

@@ -48,6 +48,8 @@ public class MainActivity extends Activity {
     @Override public void onBackPressed(){
         if(hud.home)finish();
         else if(hud.game.paused)hud.pause(false);
+        else if(hud.game.showroom){hud.game.closeGarage(false);hud.clear();hud.start();}
+        else if(hud.game.vista){hud.game.leaveView(false);hud.clear();hud.start();}
         else if(hud.story.panel!=0){hud.story.close();hud.start();}
         else hud.pause(true);
     }

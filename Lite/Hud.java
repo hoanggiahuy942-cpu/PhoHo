@@ -121,6 +121,11 @@ final class Hud extends View implements Runnable {
             if(game.walking()){game.steer=dx/len;game.throttle=dy/len;}
             else game.steer=Game.clamp(signum(dx)*max(0,abs(dx)-6)/42,-1,1);
         }else if(id==look){
+            if(game.showroom){
+                game.azimuth-=(x-lookX)*6.28f/w;
+                game.elevation=Game.clamp(game.elevation+(y-lookY)*1.25f/h,.042f,.63f);
+                lookX=x;lookY=y;return;
+            }
             game.orbit-=(x-lookX)*4/w;
             game.tilt=Game.clamp(game.tilt+(y-lookY)*6/h,-1.1f,4);
             lookX=x;lookY=y;
@@ -180,6 +185,15 @@ final class Hud extends View implements Runnable {
             }
             return true;
         }
+        if(game.showroom){
+            if(x<142&&y<77){game.closeGarage(false);clear();}
+            else if(x>w-174&&y>h-76){game.closeGarage(true);clear();}
+            else if(y>h-72&&abs(x-w*.5f)<72){game.focusBike(x<w*.5f-24?0:x>w*.5f+24?2:1);clear();}
+            else if(abs(y-h*.5f)<49&&(x<90||x>w-90)){game.focusBike(game.modelIndex+(x<90?-1:1));clear();}
+            else if(look<0){look=id;lookX=x;lookY=y;game.looking=true;}
+            return true;
+        }
+        if(game.canBrowse()&&x>w-307&&x<=w-202&&y>=141&&y<=184){clear();game.openGarage();return true;}
         if(game.vista){
             if(y>h-73&&x<180){game.leaveView(false);clear();}
             else if(y>h-73&&x>w-180){game.leaveView(true);clear();}
@@ -251,6 +265,36 @@ final class Hud extends View implements Runnable {
     }
     void chevron(Canvas c,float x,float y,float r,int col){
         line(c,x-r,y-r,x,y,2,col);line(c,x,y,x-r,y+r,2,col);
+    }
+    private static final String[] FINISH={"XANH NGỌC","ĐEN NHÁM","BẠC  •  ĐỎ"};
+    private static final int[] SWATCH={0xff069dc6,0xff24272c,0xffc6cbd1};
+    private static final String[] SERIAL={"01   /   03","02   /   03","03   /   03"};
+    void garage(Canvas c){
+        int selected=game.modelIndex;
+        float mid=w*.5f;
+        // Giao diện chỉ phủ hai mép để giữ trọn đường nét xe khi xoay dọc.
+        plate(c,21,19,104,36,18,0xf2101b29);
+        chevron(c,39,37,-5,WHITE);center(c,"VỀ PHỐ",79,37,12,WHITE);
+        paint.setLetterSpacing(.15f);
+        left(c,"PHỐ HỒ    /    NHÀ XE",145,37,11,INK);
+        paint.setLetterSpacing(0);
+        right(c,SERIAL[selected],w-27,29,18,INK);
+        label(c,"Vuốt để xoay 360°",w-27,51,12,0xff46596a,Paint.Align.RIGHT,condensed);
+        dot(c,48,h*.5f,23,0xe7101b29);chevron(c,45,h*.5f,-7,WHITE);
+        dot(c,w-48,h*.5f,23,0xe7101b29);chevron(c,w-45,h*.5f,7,WHITE);
+        plate(c,17,h-68,w-34,57,21,0xf3101b29);
+        label(c,selected==2?"Air Blade":"Wave Alpha",36,h-47,21,WHITE,Paint.Align.LEFT,heavy);
+        paint.setLetterSpacing(.08f);
+        left(c,FINISH[selected],37,h-25,10,MINT);paint.setLetterSpacing(0);
+        for(int i=0;i<3;i++){
+            float x=mid+48*(i-1);
+            dot(c,x,h-39,13,SWATCH[i]);
+            ring(c,x,h-39,13,.8f,0x7bffffff,0,360);
+            if(i==2)ring(c,x,h-39,9,7,0xffcd2132,-42,166);
+            if(i==selected)ring(c,x,h-39,18,2,MINT,0,360);
+        }
+        plate(c,w-154,h-60,127,41,15,GOLD);
+        center(c,"LÁI XE",w-97,h-39,15,INK);chevron(c,w-54,h-39,5,INK);
     }
     float menuX(){return max(36,w*.071f);}
     void menu(Canvas c){
@@ -512,6 +556,7 @@ final class Hud extends View implements Runnable {
         if(home||game.paused){menu(c);c.restore();return;}
         if(story.panel==Story.MAP){atlas(c);c.restore();return;}
         if(story.panel!=0){dialogue(c);c.restore();return;}
+        if(game.showroom){garage(c);c.restore();return;}
         if(game.vista){
             plate(c,19,h-61,122,39,19,0xb2131d29);
             center(c,"QUAY LẠI",80,h-41,12,WHITE);
@@ -560,6 +605,10 @@ final class Hud extends View implements Runnable {
         ring(c,w-44,44,21,1,0x72ffffff,0,360);
         plate(c,w-51,36,5,16,1.5f,WHITE);plate(c,w-42,36,5,16,1.5f,WHITE);
         if(!game.beach&&game.walking()&&story.wanted<=0&&!story.timed()&&story.delivery<0){
+            if(game.canBrowse()){
+                plate(c,w-300,144,99,34,17,0xe2101b29);
+                center(c,"NHÀ XE",w-251,161,12,MINT);
+            }
             plate(c,w-192,144,107,34,17,0xcd101b29);
             center(c,game.old?"TẠ HIỆN":"THÁP RÙA",w-138,161,12,GOLD);
         }

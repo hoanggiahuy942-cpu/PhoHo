@@ -1,14 +1,22 @@
-# Phố Hồ 0.9 · PhoHo
+# Phố Hồ 0.10 · PhoHo
 
-**[Tải Phố Hồ 0.9 · Android 11+ · 5,6 MiB](https://raw.githubusercontent.com/hoanggiahuy942-cpu/PhoHo/android-0.9/PhoHo-0.9.apk)** · [Bản phát hành](https://github.com/hoanggiahuy942-cpu/PhoHo/releases/tag/v0.9) · [GitHub Actions](https://github.com/hoanggiahuy942-cpu/PhoHo/actions/workflows/android.yml)
+**[Tải Phố Hồ 0.10 · Android 11+ · 5,8 MiB](https://raw.githubusercontent.com/hoanggiahuy942-cpu/PhoHo/android-0.10/PhoHo-0.10.apk)** · [Bản phát hành](https://github.com/hoanggiahuy942-cpu/PhoHo/releases/tag/v0.10) · [GitHub Actions](https://github.com/hoanggiahuy942-cpu/PhoHo/actions/workflows/android.yml)
 
 Khám phá một phần Phố cổ Hà Nội, lái xe máy và tìm lại cuộn phim của bố Mai. Game chơi ngoại tuyến, điều khiển cảm ứng theo chiều ngang. Chọn **Vào phố → Phố cổ** để bắt đầu ở Hàng Đào. Chạm bản đồ tròn để tìm đường.
 
-**Cập nhật từ 0.6, 0.7, 0.8** · Dùng liên kết trên cùng nếu trước đó bạn tải APK đã ký từ thẻ android. Chứng thư thử nghiệm của bản này trùng với bản android-0.8. [Kiểm tra SHA-256](https://github.com/hoanggiahuy942-cpu/PhoHo/blob/android-0.9/SHA256SUMS). Tệp PhoHo.apk trong Assets do GitHub Actions tạo có chữ ký khác.
+**Cập nhật từ 0.6, 0.7, 0.8, 0.9** · Dùng liên kết trên cùng nếu trước đó bạn tải APK đã ký từ thẻ android. Chứng thư thử nghiệm của bản này trùng với bản android-0.9. [Kiểm tra SHA-256](https://github.com/hoanggiahuy942-cpu/PhoHo/blob/android-0.10/SHA256SUMS). Tệp PhoHo.apk trong Assets do GitHub Actions tạo có chữ ký khác.
 
 APK thử nghiệm dùng Java và OpenGL ES 2.0, tên gói `vn.phoho.lite`. Bản Unity 6 URP có mã nguồn và quy trình build riêng. Nếu Android báo xung đột với bản cũ do khác chữ ký, đừng gỡ ứng dụng khi cần giữ tiến trình. Gỡ cài đặt sẽ xóa dữ liệu lưu cục bộ.
 
-## Hai góc nhìn mới
+## Nhà xe 360°
+
+Khi đi bộ ở khu hồ, chọn **NHÀ XE**. Chạm nút màu hoặc mũi tên, vuốt xoay xe rồi chạm **LÁI XE**. Xem [cách chơi và thông số mô hình](Docs/Bikes.md).
+
+| Wave Alpha xanh ngọc | Wave Alpha đen | Air Blade bạc đỏ |
+| --- | --- | --- |
+| ![Wave xanh](Docs/WaveXanh.jpg) | ![Wave đen](Docs/WaveDen.jpg) | ![Air Blade](Docs/AirBlade.jpg) |
+
+## Hai góc nhìn Hà Nội
 
 Khi đi bộ tự do và không bị truy đuổi, không giao hàng hay làm nhiệm vụ tính giờ, chọn một trong hai đường dẫn sau.
 
@@ -47,7 +55,7 @@ Dữ liệu địa lý © [OpenStreetMap contributors](https://www.openstreetmap
 - Có 20 NPC và tối đa 10 chủ quầy ở Hà Nội và 16 NPC ở bãi biển hư cấu. Họ đi dạo, bán hàng, đọc sách, chụp ảnh, chạy bộ, gọi điện, bơi, khởi động hoặc chơi bóng tùy vai. Một số người có chung loại hoạt động.
 - Đang đi bộ, chọn **Ra biển** cạnh ví tiền. Nói chuyện với Bảo gần chòi cứu hộ, nhận việc, đi theo chấm vàng ra nước nhặt bóng, quay về trả để nhận 50k. Khánh bán nước dừa 10k giúp chạy nhanh hơn 45 giây. Bấm **Về phố** để trở lại vị trí cũ. Các thử thách có giờ và truy đuổi cần kết thúc trước khi chuyển cảnh.
 - Tiếp cận NPC phù hợp trong 2,4 m, chọn **Nói chuyện** rồi **Đánh** hoặc **Giật túi** và xác nhận. Đây là hành động đơn lẻ kèm phản ứng và truy đuổi. Có thể trả túi hoặc nộp phạt. Bị bắt mất tối đa 30k. Trốn thoát sau giật túi được 40k. Đánh không thưởng tiền. Thời gian chờ tránh lặp liên tục. Cốt truyện, người bán và người bơi có hộp thoại riêng.
-- Ảnh trong Docs/BaiHa.png và Docs/HaNoi.png là khung hình dựng kiểm tra trên máy tính bằng dữ liệu của game và mô phỏng HUD. Chưa đo FPS điện thoại hoặc xác minh cài đặt 0.9 trên Android thật.
+- Ảnh trong Docs/BaiHa.png và Docs/HaNoi.png là khung hình dựng kiểm tra trên máy tính bằng dữ liệu của game và mô phỏng HUD. Chưa đo FPS điện thoại hoặc xác minh cài đặt 0.10 trên Android thật.
 
 ## Chơi Cuộn phim cuối
 
@@ -77,7 +85,7 @@ blender -b Art/PhoHo.blend -P Art/export.py
 
 Để xem các phần của Nam trong Blender, tìm các mesh Nam, LegNam và ArmNam trong Outliner rồi bật hiển thị. Game ráp từng phần tại các khớp khi chạy.
 
-Để **tạo lại từ đầu** và ghi đè tệp blend, dùng `blender -b -P Art/city.py`. Đặt biến môi trường `PHO_FONT` trỏ tới DejaVuSans-Bold.ttf nếu máy thiếu đường dẫn mặc định của Debian. Dữ liệu `Assets/Resources/city.json` được cả hai phiên bản đọc. Khối va chạm của hồ và khu nhà được khai báo trong `Art/export.py`, cần cập nhật nếu di chuyển cả dãy phố. Chuyển động nhân vật được tính trong mã game. Mô hình xe máy được tạo bằng Art/motorbikes.py do Art/city.py gọi.
+Để **tạo lại từ đầu** và ghi đè tệp blend, dùng `blender -b -P Art/city.py`. Đặt biến môi trường `PHO_FONT` trỏ tới DejaVuSans-Bold.ttf nếu máy thiếu đường dẫn mặc định của Debian. Dữ liệu `Assets/Resources/city.json` được cả hai phiên bản đọc. Khối va chạm của hồ và khu nhà được khai báo trong `Art/export.py`, cần cập nhật nếu di chuyển cả dãy phố. Chuyển động nhân vật được tính trong mã game. Art/motorbikes.py dựng các xe cơ sở. Trong bản Android từ 0.10, Lite/bikes.py thay Wave và Air Blade khi đóng gói.
 
 ## Build bằng GitHub Actions
 
@@ -95,9 +103,9 @@ bash Lite/build.sh
 
 Tệp xuất ra là `Lite/out/PhoHo-Lite.apk`. Bộ kiểm tra Java chạy với giới hạn heap 32 MiB cho phần mô phỏng, không bao gồm Android hay GPU. Nó kiểm tra xe, phanh, tạm dừng, điểm đầu, tính điểm và số tam giác tại các vị trí mẫu. Đây không phải số đo RAM của ứng dụng. Tệp PNG biểu tượng đã có sẵn. Chỉ cần cài Pillow nếu muốn dựng lại biểu tượng bằng `Lite/icon.py`.
 
-## Tình trạng kiểm tra 0.9
+## Tình trạng kiểm tra 0.10
 
-Bộ mô phỏng kiểm tra hai góc ngắm cảnh, ba thời điểm, hai kết thúc, 19 xe, mua hàng, giao hàng, truy đuổi, bãi biển, chuyển khu và cả 1.148 đoạn đường trong dữ liệu Phố cổ. Ảnh lấy từ kết xuất bằng OpenGL ES trên Mesa với HUD mô phỏng. Chưa thử cài trên điện thoại thực, chưa đo FPS. Gói APK cục bộ ký thử nghiệm, không dùng làm khóa phát hành cửa hàng.
+Bộ mô phỏng kiểm tra ba lựa chọn trong Nhà xe, hai góc ngắm cảnh, ba thời điểm, hai kết thúc, 19 xe, mua hàng, giao hàng, truy đuổi, bãi biển, chuyển khu và cả 1.148 đoạn đường trong dữ liệu Phố cổ. Ảnh lấy từ kết xuất bằng OpenGL ES trên Mesa với HUD mô phỏng. Chưa thử cài trên điện thoại thực, chưa đo FPS. Gói APK cục bộ ký thử nghiệm, không dùng làm khóa phát hành cửa hàng.
 
 Dự án Unity 6 URP là mã nguồn riêng. Có Phố cổ, Nam, shader, lái xe, camera, NPC và nhiệm vụ. Cần Unity Editor và giấy phép để biên dịch. Các chức năng bản đồ lớn, ghim tìm đường, xe máy chạy nền, bãi biển và một số lựa chọn NPC chỉ có trong APK Android gốc ở đợt này. [Tài liệu đồ họa và vật liệu](Docs/URP.md) mô tả chi tiết.
 

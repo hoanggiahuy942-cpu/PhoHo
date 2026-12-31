@@ -34,15 +34,17 @@ final class Effects {
         quad(x+u*reach,high,z+v*reach,pole?1.66f:2.54f,pole?1.66f:.74f,color,e,false);
         quad(x+u*3.7f,.041f,z+v*3.7f,1.32f,3.97f,color,e*.31f,true);
     }
-    void car(float x,float z,float a,boolean bike,boolean mini,boolean braking,boolean lights){
+    void car(float x,float z,float a,boolean bike,boolean mini,boolean braking,boolean lights,int style){
         float u=(float)sin(a),v=(float)cos(a),side=bike?0:mini?.56f:.62f;
         float front=bike?.62f:mini?1.72f:2.45f,back=bike?.96f:front;
-        float y=bike?.73f:.94f;
+        float y=bike?.73f:.94f,head=bike?1.15f:y;
+        if(style==1||style==5){front=.38f;back=.82f;y=.804f;head=1.04f;}
+        else if(style==4){front=.666f;back=.78f;y=.822f;head=.716f;}
         float red=braking?.97f-.71f*f.day:lights?.48f:.045f;
         for(int sign=-1;sign<=1;sign+=2){
             float dx=x+side*v*sign,dz=z-side*u*sign;
             quad(dx-u*back,y,dz-v*back,.62f,.47f,0xff210a,red,false);
-            if(lights)quad(dx+u*front,bike?1.15f:y,dz+v*front,.9f,.76f,0xffe2ac,.82f,false);
+            if(lights)quad(dx+u*front,head,dz+v*front,.9f,.76f,0xffe2ac,.82f,false);
             if(bike)break;
         }
         quad(x-u*(back+1),.045f,z-v*(back+1),bike?.59f:1.3f,2.16f,0xff260e,red*.52f,true);

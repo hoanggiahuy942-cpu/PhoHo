@@ -1,7 +1,7 @@
 """Bake the Blender export into small interleaved GLES buffers. No runtime JSON."""
 from pathlib import Path
 from math import sqrt, pi, cos, sin, atan2
-import json, struct, cast, scenery, motors
+import json, struct, bikes, cast, scenery, motors
 
 root = Path(__file__).resolve().parent
 city = json.loads((root.parent / "Assets/Resources/city.json").read_text(encoding="utf-8"))
@@ -78,6 +78,7 @@ def add(name,triangles,scale):
     meshes[name]=(scale,raw)
 for mesh in city["meshes"]:
     name=mesh["name"]
+    if name in ("Scooter1","Scooter4"):continue
     if name.startswith('Car'):add(name,motors.car(int(name[-1])),2048)
     elif name.startswith('Scooter'):add(name,motors.bike(int(name[-1]),faces(mesh)),2048)
     elif name=='ArmNam':
@@ -104,6 +105,7 @@ add('Shade',shadow(),512)
 import market
 market.bake(add)
 cast.bake(add)
+bikes.bake(add)
 for suffix in ('Nam','NPC'):
     add('RideLeg'+suffix,cast.riding_leg(suffix=='Nam'),2048)
     add('RideArm'+suffix,cast.riding_arm(suffix=='Nam'),2048)
@@ -145,7 +147,10 @@ with (out/'city.bin').open('wb') as f:
         items=[o for o in city['items'] if o['kind']==kind]
         write('i',len(items))
         for o in items:
-            text(o['name']);text(o['label'])
+            # Hai màu Wave tự chọn, dùng lại đúng 2 chỗ đỗ cũ.
+            black=o['name']=='Scooter1' and o['x']!=-53
+            text('Scooter5' if black else o['name'])
+            text('Wave Alpha đen' if black else o['label'])
             write('fff',o['x'],o['z'],o['angle']*pi/180)
     write('i',len(city['walls']))
     for b in city['walls']:write('ffff',b['x'],b['z'],b['w']/2,b['d']/2)

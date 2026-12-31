@@ -1,8 +1,10 @@
-# Phố Hồ 0.9 trên Android 11 trở lên
+# Phố Hồ 0.10 trên Android 11 trở lên
 
 Bản APK dùng Java, GLSurfaceView và OpenGL ES 2.0. Chỉ cần điện thoại để tải bản thử hoặc chạy lại workflow **Android APK** trên GitHub. Dự án Unity URP dùng chung một phần tài nguyên nhưng có trình kết xuất riêng.
 
 ## Chơi và kiểm tra
+
+Chọn **Vào phố → Nhà xe** để xem và lái Wave Alpha xanh, đen hoặc Air Blade bạc đỏ. Xem [hướng dẫn Nhà xe 360°](Bikes.md).
 
 1. Ở bờ hồ, kéo cần trái theo hướng camera để đi. Vuốt vùng trống để quay. Chạm **Lên xe** khi thấy tên xe. Phạm vi nhận xe là 7 m và đường tới xe phải thông. **Gọi xe** tìm khoảng trống cách bạn 3 m và dùng lại xe đỗ. Chạm **Lên xe** lần nữa khi xe đến.
 2. Giữ **GA**, rê ở thanh trái hoặc giữ mũi tên để rẽ. Nhả ga để trôi, giữ **PHANH** để dừng, giữ **LÙI** để lùi. Phanh ưu tiên cao nhất. Để xuống xe, giảm tốc xuống tối đa 1 m/s rồi chọn **XUỐNG**. Khi đi bộ, nút **CHẠY** dùng đồng thời với cần trái.

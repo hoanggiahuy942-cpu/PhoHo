@@ -4,6 +4,11 @@ uniform float clock;
 uniform float day,dusk;
 void main(){
     vec3 d=normalize(ray);
+    // Giá trị 2 dành riêng cho phông liền trong nhà xe.
+    if(day>1.5){
+        gl_FragColor=vec4(mix(vec3(.893,.913,.923),vec3(.57,.656,.728),smoothstep(.0,.48,d.y)),1.);
+        return;
+    }
     float r=distance(d,normalize(vec3(-.216,.129,.968)));
     // Sắc cam ở chân trời thống nhất với sương trong street.frag.
     vec3 sky=mix(vec3(1.,.56,.355),vec3(.886,.305,.53),smoothstep(.01,.205,d.y));
