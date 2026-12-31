@@ -1,10 +1,10 @@
 # Phố Hồ 0.8 · PhoHo
 
-**[Tải PhoHo.apk · Android 11+](https://github.com/hoanggiahuy942-cpu/PhoHo/releases/download/v0.8/PhoHo.apk)** · [Bản phát hành](https://github.com/hoanggiahuy942-cpu/PhoHo/releases/tag/v0.8) · [GitHub Actions](https://github.com/hoanggiahuy942-cpu/PhoHo/actions/workflows/android.yml)
+**[Tải Phố Hồ 0.8 · Android 11+ · 4,3 MiB](https://raw.githubusercontent.com/hoanggiahuy942-cpu/PhoHo/android-0.8/PhoHo-0.8.apk)** · [Bản phát hành](https://github.com/hoanggiahuy942-cpu/PhoHo/releases/tag/v0.8) · [GitHub Actions](https://github.com/hoanggiahuy942-cpu/PhoHo/actions/workflows/android.yml)
 
 Khám phá một phần Phố cổ Hà Nội, lái xe máy và tìm lại cuộn phim của bố Mai. Game chơi ngoại tuyến, điều khiển cảm ứng theo chiều ngang. Chọn **Vào phố → Phố cổ** để bắt đầu ở Hàng Đào. Chạm bản đồ tròn để tìm đường.
 
-**Đã cài 0.6 hoặc 0.7?** Bản GitHub Actions dùng chữ ký thử nghiệm riêng. Hãy giữ bản đang cài nếu Android báo xung đột, tránh mất dữ liệu lưu trên máy.
+**Đã cài 0.6 hoặc 0.7?** Chọn liên kết tải trên cùng để nhận bản android-0.8 cùng chứng thư đã dùng cho 0.6 và 0.7. [Kiểm tra SHA-256](https://github.com/hoanggiahuy942-cpu/PhoHo/blob/android-0.8/SHA256SUMS). Tệp PhoHo.apk trong Assets do GitHub Actions tạo có chữ ký khác.
 
 APK thử nghiệm dùng Java và OpenGL ES 2.0, tên gói `vn.phoho.lite`. Bản Unity 6 URP có mã nguồn và quy trình build riêng. Nếu Android báo xung đột với bản cũ do khác chữ ký, đừng gỡ ứng dụng khi cần giữ tiến trình. Gỡ cài đặt sẽ xóa dữ liệu lưu cục bộ.
 
