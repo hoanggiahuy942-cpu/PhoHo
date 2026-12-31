@@ -1,17 +1,20 @@
 precision highp float;
 varying highp vec3 ray;
 uniform float clock;
+uniform float dusk;
 void main(){
     vec3 d=normalize(ray);
-    vec3 sun=normalize(vec3(.62,.187,.82));
-    float r=distance(d,sun);
-    vec3 peach=vec3(1.,.695,.55);
-    vec3 sky=mix(peach,vec3(.70,.53,.71),smoothstep(.02,.34,d.y));
-    sky=mix(sky,vec3(.145,.4,.595),smoothstep(.22,.68,d.y));
-    float cloud=sin(d.y*99.+2.5*sin(d.x*6.+clock*.022)+sin(d.z*21.))
-        +.7*sin(d.y*176.+d.x*7.+clock*.08)+.45*sin(d.y*276.+d.z*23.);
-    sky+=vec3(.18,.106,.05)*smoothstep(.96,2.2,cloud)*smoothstep(.06,.2,d.y);
-    sky+=vec3(1.,.57,.13)*exp(-6.2*r)*.76;
-    sky=mix(sky,vec3(1.,.974,.75),1.-smoothstep(.054,.059,r));
+    float r=distance(d,normalize(vec3(-.216,.129,.968)));
+    // Sắc cam ở chân trời thống nhất với sương trong street.frag.
+    vec3 sky=mix(vec3(1.,.56,.355),vec3(.886,.305,.53),smoothstep(.01,.205,d.y));
+    sky=mix(sky,vec3(.235,.208,.543),smoothstep(.135,.44,d.y));
+    sky=mix(sky,vec3(.043,.132,.36),smoothstep(.39,.72,d.y));
+    sky=mix(sky,mix(vec3(.212,.164,.349),vec3(.024,.035,.122),smoothstep(.0,.47,d.y)),dusk);
+    float a=d.x*6.+clock*.027;
+    float cloud=sin(d.y*61.+2.5*sin(a)+sin(d.z*19.))
+        +.65*sin(d.y*129.+d.x*7.+clock*.084)+.32*sin(d.y*263.+d.z*19.);
+    sky+=mix(vec3(.32,.207,.1),vec3(.068,.056,.082),dusk)*smoothstep(.45,2.,cloud)*smoothstep(.04,.18,d.y);
+    sky+=vec3(1.,.57,.21)*exp(-6.2*r)*.94*(1.-dusk);
+    sky=mix(sky,vec3(1.,.985,.801),(1.-smoothstep(.046,.049,r))*(1.-dusk));
     gl_FragColor=vec4(sky,1.);
 }

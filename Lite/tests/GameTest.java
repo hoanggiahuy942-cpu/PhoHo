@@ -77,6 +77,68 @@ public final class GameTest {
         check(s.chapter==0&&!s.racing&&s.cash==pay+45,"replay");
         System.out.println("Story "+ending+" / garage, shop, chase and timer PASS");
     }
+    static void streets(Game g,Frame frame){
+        Story s=g.story;
+        check(s.market.end>Market.FIRST,"staffed lake counters");
+        g.quarter.travel();
+        check(s.market.end>Market.FIRST,"staffed Hang Dao counters");
+        int k=Market.FIRST,price=Market.PRICES[s.market.type[k]];
+        visit(g,k);
+        int balance=s.cash;
+        check(s.panel==Story.COUNTER,"match sign with vendor");
+        s.select(0);
+        check(s.cash==balance-price&&s.boost>0,"buy goods");
+        s.cash=0;visit(g,k);s.select(0);
+        check(s.cash==0,"no overdraft");
+        s.cash=balance;
+        g.reset();
+        g.orbit=0;g.steer=1;
+        float x=g.hero.x;
+        run(g,16);
+        check(g.hero.x>x+1&&Math.abs(g.hero.a+g.orbit)<.01,"camera-relative walk");
+        g.clearInput();g.reset();g.use();
+        g.night=true;run(g,90);
+        check(g.dusk==1,"night transition");
+        frame.build(1.78f,false);
+        check(frame.fx.size>0&&frame.fx.size%54==0,"light batch");
+        boolean lit=false;
+        for(int i=0;i<frame.count;i++)if(frame.meshes[i]==g.active.mesh&&frame.transforms[Frame.STRIDE*i+9]==1)lit=true;
+        check(lit,"headlights");
+        g.night=false;run(g,90);check(g.dusk==0,"day transition");
+        g.speed=5;
+        s.px[4]=g.active.x;s.pz[4]=g.active.z+1;
+        s.impact(g.active.x,g.active.z-.1f);
+        check(s.recover[4]>0&&!s.fatal[4],"light collision");
+        s.talk();g.speed=0;run(g,170);
+        check(s.recover[4]==0,"get up");
+        g.speed=14;
+        s.px[0]=g.active.x;s.pz[0]=g.active.z+1;
+        s.impact(g.active.x,g.active.z-.25f);
+        check(s.fatal[0]&&s.fight&&s.wanted>0,"fatal collision");
+        s.talk();g.speed=0;
+        check(s.nearby()!=0,"no contact while down");
+        frame.build(1.78f,false);
+        boolean fallen=false;
+        for(int i=0;i<frame.count;i++)if(frame.meshes[i].name.equals("Fallen"))fallen=true;
+        check(fallen,"fallen mesh");
+        run(g,1300);check(!s.fatal[0]&&s.recover[0]==0,"story can continue");
+        s.cash=balance;s.boost=0;g.reset();
+        g.hero.x=-21;g.hero.z=-60;g.findCar();
+        check(g.nearest==null,"no parked vehicle");g.use();
+        check(g.nearest!=null&&g.walking(),"summon");g.use();
+        check(g.active.bike,"board called motorcycle");
+        g.reset();
+        Quarter.Rider[] pool=g.quarter.traffic.clone();
+        g.quarter.travel();
+        for(int step=0;step<120;step++){
+            run(g,5);
+            frame.build(1.78f,(step&1)==1);
+            check(frame.count<frame.meshes.length&&frame.fx.size<=frame.fx.data.length,"frame budget");
+            for(int i=0;i<pool.length;i++)check(pool[i]==g.quarter.traffic[i],"reuse rider slot");
+        }
+        g.reset();
+        System.out.println("PASS vendors, walk, summon, day/night, collisions, recovery and traffic reuse");
+    }
     public static void main(String[] args)throws IOException{
         Performance perf=new Performance();
         long stamp=1000000;
@@ -93,6 +155,7 @@ public final class GameTest {
             game=new Game(data);
         }
         Frame f=new Frame(game);
+        streets(game,f);
         check(game.cars.length==19 && game.nearest.mesh.name.equals("Car0"),"initial state");
         check(game.wall(0,0,1,false)&&game.wall(90,90,1,false)&&!game.wall(-60,0,1,false),"bounds");
         sample(f,false,"normal");

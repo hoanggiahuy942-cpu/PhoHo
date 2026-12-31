@@ -1,12 +1,18 @@
-# Phố Hồ 0.7 · PhoHo
+# Phố Hồ 0.8 · PhoHo
 
-**[Tải PhoHo-0.7.apk · Android 11+ · 4,2 MiB](https://raw.githubusercontent.com/hoanggiahuy942-cpu/PhoHo/android-0.7/PhoHo-0.7.apk)** · [Bản phát hành](https://github.com/hoanggiahuy942-cpu/PhoHo/releases/tag/android-0.7) · [GitHub Actions](https://github.com/hoanggiahuy942-cpu/PhoHo/actions/workflows/android.yml)
+**[Tải PhoHo.apk · Android 11+](https://github.com/hoanggiahuy942-cpu/PhoHo/releases/download/v0.8/PhoHo.apk)** · [Bản phát hành](https://github.com/hoanggiahuy942-cpu/PhoHo/releases/tag/v0.8) · [GitHub Actions](https://github.com/hoanggiahuy942-cpu/PhoHo/actions/workflows/android.yml)
 
 Khám phá một phần Phố cổ Hà Nội, lái xe máy và tìm lại cuộn phim của bố Mai. Game chơi ngoại tuyến, điều khiển cảm ứng theo chiều ngang. Chọn **Vào phố → Phố cổ** để bắt đầu ở Hàng Đào. Chạm bản đồ tròn để tìm đường.
 
-**Nếu đã cài bản 0.6** được chia sẻ trước đây, hãy dùng liên kết tải ở trên. Bản `android-0.7` được build ngoài Actions và dùng cùng chứng thư ký thử nghiệm với 0.6. [Mã SHA-256 của tệp APK](https://github.com/hoanggiahuy942-cpu/PhoHo/blob/android-0.7/SHA256SUMS). Bản do GitHub Actions build từ thẻ `v0.7` có thể dùng chữ ký khác.
+**Đã cài 0.6 hoặc 0.7?** Bản GitHub Actions dùng chữ ký thử nghiệm riêng. Hãy giữ bản đang cài nếu Android báo xung đột, tránh mất dữ liệu lưu trên máy.
 
 APK thử nghiệm dùng Java và OpenGL ES 2.0, tên gói `vn.phoho.lite`. Bản Unity 6 URP có mã nguồn và quy trình build riêng. Nếu Android báo xung đột với bản cũ do khác chữ ký, đừng gỡ ứng dụng khi cần giữ tiến trình. Gỡ cài đặt sẽ xóa dữ liệu lưu cục bộ.
+
+## Điều khiển và đồ họa mới
+
+- **Lên xe** nhận xe đỗ trong 7 m. Khi không có xe bên cạnh, dùng **Gọi xe** rồi **Lên xe**. Cần bên trái đánh lái, bên phải giữ **GA**, **PHANH**, **LÙI**. Dừng xe để **XUỐNG**.
+- Chạm trăng để bật mưa đêm và đèn xe. Chạm mặt trời để quay lại hoàng hôn. Tìm quầy ở các chấm cam, dừng và chạm **Mua hàng**. Va xe vào người đi bộ có thể gây tử vong trong game và bị truy đuổi.
+- Xem [cách chơi, shader, giới hạn và thông số đồ họa](Docs/Mobile.md) cho bản Android.
 
 ## Bắt đầu
 
@@ -24,10 +30,10 @@ Dữ liệu địa lý © [OpenStreetMap contributors](https://www.openstreetmap
 
 ## Dân phố và Bãi Hạ
 
-- Có 20 NPC ở Hà Nội và 16 NPC ở bãi biển hư cấu. Họ đi dạo, bán hàng, đọc sách, chụp ảnh, chạy bộ, gọi điện, bơi, khởi động hoặc chơi bóng tùy vai. Một số người có chung loại hoạt động.
+- Có 20 NPC và tối đa 10 chủ quầy ở Hà Nội và 16 NPC ở bãi biển hư cấu. Họ đi dạo, bán hàng, đọc sách, chụp ảnh, chạy bộ, gọi điện, bơi, khởi động hoặc chơi bóng tùy vai. Một số người có chung loại hoạt động.
 - Đang đi bộ, chọn **Ra biển** cạnh ví tiền. Nói chuyện với Bảo gần chòi cứu hộ, nhận việc, đi theo chấm vàng ra nước nhặt bóng, quay về trả để nhận 50k. Khánh bán nước dừa 10k giúp chạy nhanh hơn 45 giây. Bấm **Về phố** để trở lại vị trí cũ. Các thử thách có giờ và truy đuổi cần kết thúc trước khi chuyển cảnh.
 - Tiếp cận NPC phù hợp trong 2,4 m, chọn **Nói chuyện** rồi **Đánh** hoặc **Giật túi** và xác nhận. Đây là hành động đơn lẻ kèm phản ứng và truy đuổi. Có thể trả túi hoặc nộp phạt. Bị bắt mất tối đa 30k. Trốn thoát sau giật túi được 40k. Đánh không thưởng tiền. Thời gian chờ tránh lặp liên tục. Cốt truyện, người bán và người bơi có hộp thoại riêng.
-- Ảnh trong Docs/BaiHa.png và Docs/HaNoi.png là khung hình dựng kiểm tra trên máy tính bằng dữ liệu của game và mô phỏng HUD. Chưa đo FPS điện thoại hoặc xác minh cài đặt 0.7 trên Android thật.
+- Ảnh trong Docs/BaiHa.png và Docs/HaNoi.png là khung hình dựng kiểm tra trên máy tính bằng dữ liệu của game và mô phỏng HUD. Chưa đo FPS điện thoại hoặc xác minh cài đặt 0.8 trên Android thật.
 
 ## Chơi Cuộn phim cuối
 
@@ -75,10 +81,10 @@ bash Lite/build.sh
 
 Tệp xuất ra là `Lite/out/PhoHo-Lite.apk`. Bộ kiểm tra Java chạy với giới hạn heap 32 MiB cho phần mô phỏng, không bao gồm Android hay GPU. Nó kiểm tra xe, phanh, tạm dừng, điểm đầu, tính điểm và số tam giác tại các vị trí mẫu. Đây không phải số đo RAM của ứng dụng. Tệp PNG biểu tượng đã có sẵn. Chỉ cần cài Pillow nếu muốn dựng lại biểu tượng bằng `Lite/icon.py`.
 
-## Tình trạng kiểm tra 0.7
+## Tình trạng kiểm tra 0.8
 
 Bộ mô phỏng kiểm tra hai kết thúc, 19 xe, mua hàng, giao hàng, truy đuổi, bãi biển, chuyển khu và cả 1.148 đoạn đường trong dữ liệu Phố cổ. Ảnh lấy từ kết xuất bằng OpenGL ES trên Mesa với HUD mô phỏng. Chưa thử cài trên điện thoại thực, chưa đo FPS. Gói APK cục bộ ký thử nghiệm, không dùng làm khóa phát hành cửa hàng.
 
 Dự án Unity 6 URP là mã nguồn riêng. Có Phố cổ, Nam, shader, lái xe, camera, NPC và nhiệm vụ. Cần Unity Editor và giấy phép để biên dịch. Các chức năng bản đồ lớn, ghim tìm đường, xe máy chạy nền, bãi biển và một số lựa chọn NPC chỉ có trong APK Android gốc ở đợt này. [Tài liệu đồ họa và vật liệu](Docs/URP.md) mô tả chi tiết.
 
-Mô hình do dự án dựng bằng Blender. Giấy phép phông DejaVu ở Art/Font-license.txt.
+Mô hình do dự án dựng bằng Blender và Python. Giấy phép phông DejaVu ở Art/Font-license.txt.

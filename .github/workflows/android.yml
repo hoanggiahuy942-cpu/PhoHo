@@ -35,7 +35,7 @@ jobs:
           bash Lite/build.sh
           mkdir -p dist
           cp Lite/out/PhoHo-Lite.apk dist/PhoHo.apk
-          cp Art/hoankiem.json Docs/Hanoi.md dist/
+          cp Art/hoankiem.json Docs/Hanoi.md Docs/Mobile.md dist/
           cd dist
           sha256sum PhoHo.apk > SHA256SUMS
       - uses: actions/upload-artifact@v4
@@ -63,6 +63,8 @@ jobs:
         run: |
           cat > notes.md <<'NOTES'
           **Tải PhoHo.apk** ở phần Assets để chơi ngoại tuyến trên Android 11 trở lên.
+
+          Chạm **Lên xe** hoặc **Gọi xe**. Dùng tay trái đánh lái, tay phải giữ **GA**, **PHANH** hoặc **LÙI**. Dừng xe trước khi xuống. Bấm trăng để vào đêm mưa và tìm chấm cam để mua hàng.
 
           Chọn **Vào phố → Phố cổ** để đến Hàng Đào. Chạm bản đồ tròn để ghim địa điểm hoặc đi theo đường vàng qua năm điểm hẹn. Chọn **Cân bằng** trong menu tạm dừng nếu máy nóng hoặc tốc độ khung hình thấp.
 

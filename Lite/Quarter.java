@@ -44,24 +44,51 @@ final class Quarter {
     final Road[] roads;
     final Road[] walkers=new Road[20];
     /** Decorative traffic follows connected streets and slows for the player. */
-    final Rider[] traffic=new Rider[6];
+    final Rider[] traffic=new Rider[10];
     static final class Rider {
         Game.Mesh bike;
         Road lane;
-        boolean reverse;
-        float t,x,z,a;
+        boolean reverse,car,braking;
+        float t,x,z,a,speed,lean,skip,retry;
+        void drive(Game.Object3d player,float dt,int id){
+            float dx=player.x-x,dz=player.z-z;
+            float ahead=dx*(float)sin(a)+dz*(float)cos(a);
+            float lateral=dx*(float)cos(a)-dz*(float)sin(a);
+            float safety=(car?3.5f:2.3f)+player.radius;
+            boolean stop=ahead>0&&ahead<safety+speed*.48f&&abs(lateral)<(car?1.3f:.68f)+player.radius;
+            float target=stop?0:4.6f+.36f*id;
+            braking=stop||speed>target+.25f;
+            speed+=Game.clamp(target-speed,-10*dt,3.8f*dt);
+        }
+        void corner(float angle,float dt){
+            float delta=(float)atan2(sin(angle-a),cos(angle-a));
+            float tilt=Game.clamp(-delta*speed*.13f,-1,1)*(car?.068f:.235f);
+            lean+=(tilt-lean)*min(1,dt*9);
+            a+=delta*min(1,dt*7);
+        }
     }
     void traffic(float dt){
         Game.Object3d player=g.active;
         for(int id=0;id<traffic.length;id++){
             Rider rider=traffic[id];
-            if(rider.lane==null||player.distance2(rider.x,rider.z)>85*85){
+            // Làn xa chỉ cập nhật theo nhịp 5 Hz. Không quét toàn bản đồ để tìm xe mới.
+            float d=player.distance2(rider.x,rider.z);
+            rider.skip+=dt;
+            if(rider.lane!=null&&d>32*32&&d<78*78&&rider.skip<.2f)continue;
+            float step=rider.skip;rider.skip=0;
+            if(rider.lane==null||d>78*78){
+                rider.retry-=step;
+                if(rider.retry>0)continue;
+                rider.retry=.8f;
+                float width=rider.car?6.5f:5;
                 Road choice=null;
-                if(current.w>=5&&current.length>35&&id<2)choice=current;
+                if(current.w>=width&&current.length>35&&id<3)choice=current;
                 else {
                     int skip=id*3;
-                    for(Road r:roads){
-                        if(r.w<5||r.length<14||r.d2(player.x,player.z)>50*50)continue;
+                    ArrayList<Road> nearby=cells[col(player.x)+row(player.z)*N].list;
+                    for(int j=0;j<nearby.size();j++){
+                        Road r=nearby.get((id*17+j)%nearby.size());
+                        if(r.w<width||r.length<14||r.d2(player.x,player.z)>50*50)continue;
                         choice=r;
                         if(skip--<=0)break;
                     }
@@ -71,17 +98,32 @@ final class Quarter {
                 rider.reverse=id%2==0;
                 float anchor=choice.projection(player.x,player.z);
                 rider.t=Game.clamp(anchor+(id==0?.16f:id==1?.24f:(id-3.4f)*.26f),.1f,.9f);
-                rider.x=-500;
+                float x=choice.a.x+choice.dx*rider.t,z=choice.a.z+choice.dz*rider.t;
+                boolean overlap=player.distance2(x,z)<25;
+                for(Rider other:traffic)if(other!=rider&&other.lane==choice&&
+                    rider.reverse==other.reverse&&abs(other.t-rider.t)*choice.length<6)overlap=true;
+                if(overlap){
+                    rider.lane=null;continue;
+                }
+                rider.x=x;rider.z=z;rider.speed=4;rider.lean=0;
+                rider.a=(float)atan2(choice.dx,choice.dz)+(rider.reverse?3.14159f:0);
             }
             Road r=rider.lane;
-            if(player.distance2(rider.x,rider.z)>6.25f){
-                rider.t+=(rider.reverse?-1:1)*dt*(4.6f+.36f*id)/r.length;
+            rider.drive(player,step,id);
+            for(Rider other:traffic)if(other!=rider&&other.lane==r&&rider.reverse==other.reverse){
+                float gap=(other.t-rider.t)*(rider.reverse?-1:1)*r.length;
+                if(gap>0&&gap<(rider.car||other.car?6:3)){
+                    rider.speed=min(rider.speed,other.speed*.88f);rider.braking=true;
+                }
             }
+            rider.t+=(rider.reverse?-1:1)*step*rider.speed/r.length;
             if(rider.t>1||rider.t<0){
                 Node end=rider.reverse?r.a:r.b;
                 Road candidate=r;float best=-2;
-                for(Road next:roads){
-                    if(next==r||next.w<4||next.length<.1f||(next.a!=end&&next.b!=end))continue;
+                ArrayList<Road> connected=cells[col(end.x)+row(end.z)*N].list;
+                for(int k=0;k<connected.size();k++){
+                    Road next=connected.get(k);
+                    if(next==r||next.w<(rider.car?6:4)||next.length<.1f||(next.a!=end&&next.b!=end))continue;
                     float same=(r.dx*next.dx+r.dz*next.dz)/(r.length*next.length);
                     if((next.b==end)!=rider.reverse)same=-same;
                     if(same>best){best=same;candidate=next;}
@@ -92,7 +134,25 @@ final class Quarter {
             float side=min(1.55f,r.w*.24f)*(rider.reverse?-1:1)/r.length;
             rider.x=r.a.x+r.dx*rider.t+r.dz*side;
             rider.z=r.a.z+r.dz*rider.t-r.dx*side;
-            rider.a=(float)atan2(r.dx,r.dz)+(rider.reverse?3.14159f:0);
+            rider.corner((float)atan2(r.dx,r.dz)+(rider.reverse?3.14159f:0),step);
+        }
+    }
+    // Đường một vòng quanh hồ. Cùng nhóm xe được tái sử dụng khi đổi cảnh.
+    void lake(float dt){
+        for(int i=0;i<traffic.length;i++){
+            Rider r=traffic[i];
+            if(dt==0){r.t=46+i*46;r.speed=4;r.skip=r.lean=0;r.lane=null;}
+            r.skip+=dt;
+            if(dt>0&&g.active.distance2(r.x,r.z)>39*39&&r.skip<.2f)continue;
+            float step=r.skip;r.skip=0;
+            r.drive(g.active,step,i);
+            r.t=(r.t+r.speed*step)%460;
+            int side=(int)(r.t/115);
+            float t=r.t-side*115-57.5f;
+            r.x=side==0?-57.5f:side==1?t:side==2?57.5f:-t;
+            r.z=side==0?t:side==1?57.5f:side==2?-t:-57.5f;
+            if(dt==0)r.a=side*1.570796f;
+            else r.corner(side*1.570796f,step);
         }
     }
     final Game g;
@@ -143,7 +203,8 @@ final class Quarter {
         }
         for(int i=0;i<traffic.length;i++){
             traffic[i]=new Rider();
-            traffic[i].bike=g.meshes.get("Scooter"+i%5);
+            traffic[i].car=i%3==2;
+            traffic[i].bike=g.meshes.get(traffic[i].car?"Car"+(i%4):"Scooter"+i%5);
         }
         Game.Object3d wave=null;
         for(Game.Object3d v:g.cars)if(v.label.equals("Wave Alpha"))wave=v;
@@ -158,7 +219,7 @@ final class Quarter {
             rental.reset();vehicle=g.walking()?rental:previous;
             previous.x=X;previous.z=Z;previous.a=HEADING;
             g.old=true;lastX=-500;stage=0;target();track();
-            for(Rider rider:traffic)rider.lane=null;
+            for(Rider rider:traffic){rider.lane=null;rider.retry=rider.skip=0;}
             traffic(0);
             g.hint("Hàng Đào • Chạm bản đồ để chọn điểm đến",4);
         }else{
@@ -225,6 +286,7 @@ final class Quarter {
         // Keep nearby pedestrians on their original street, recycle far agents.
         int k=0;
         for(int i=0;i<walkers.length;i++){
+            walkTime[i]=0;
             if(i<3&&current.w>=5&&current.length>28){walkers[i]=current;continue;}
             if(walkers[i]!=null&&g.active.distance2(g.story.px[i],g.story.pz[i])<34*34)continue;
             for(int j=0;j<roads.length;j++){
@@ -234,12 +296,15 @@ final class Quarter {
             if(walkers[i]==null)walkers[i]=current;
         }
     }
+    final float[] walkTime=new float[20];
     void people(Story st){
         for(int i=0;i<st.count;i++){
             Road r=walkers[i];
+            if(g.active.distance2(st.px[i],st.pz[i])>34*34&&walkTime[i]>g.time&&walkTime[i]<g.time+.26f)continue;
+            walkTime[i]=g.time+.25f;
             float side=(r.w*.5f-.64f)*(i%2==0?-1:1);
             int role=st.activity(i);
-            float wave=(i*.618034f+g.time*(role==Story.RUN?2.35f:role==Story.WALK?1.18f:0)/max(2,r.length-3))%2;
+            float wave=(i*.618034f+g.time*st.pace[i]*(role==Story.RUN?2.35f:role==Story.WALK?1.18f:0)/max(2,r.length-3))%2;
             float t=.05f+.9f*(1-abs(wave-1));
             if(i<3&&r==current&&r.length>28)
                 t=Game.clamp(.39f+i*.13f,.07f,.93f);

@@ -20,6 +20,8 @@ def faces(mesh, far=False):
         size=sqrt(nx*nx+ny*ny+nz*nz)
         if size<.000001: continue
         nx/=size;ny/=size;nz/=size
+        if name in ('Arm','Leg'):
+            a,b,c=((v[0]*.79,v[1],v[2]*.8) for v in (a,b,c))
         if name=='Streets':
             # Keep the top surface of road markings and ripples.
             if ny<.8 and size<2: continue
@@ -32,8 +34,14 @@ def faces(mesh, far=False):
         light=.74+.38*max(0,.45*nx+.82*ny-.36*nz)
         rgb=tuple(min(255,round(((color>>s)&255)*light)) for s in (16,8,0))
         mode=0
-        if name.startswith(('Car','Scooter')) and color not in (0x182330,0x202739):
-            mode=255 if color in (0xff3026,0xff3623,0xffffdd) else 100+round((ny+1)*3)*16+(round(atan2(nx,nz)*8/pi)%16)
+        if name=='Streets' and color==0x505461:mode=85
+        elif name in ('Hero','Arm') and color in (0xe95727,0x166664):
+            mode=40
+            rgb=tuple(min(255,round(245*light)) for _ in range(3))
+        elif name.startswith(('Car','Scooter')) and color not in (0x182330,0x202739):
+            tail=color in (0xff3026,0xff3623)
+            front=color==0xffffdd or (name.startswith('Scooter') and color==0xfff2cd and a[1]>1 and a[2]>.4)
+            mode=241 if tail else 242 if front else 100+round((ny+1)*3)*16+(round(atan2(nx,nz)*8/pi)%16)
         elif name.endswith('Nam'):
             # Skin wrap and warm edge lighting. Keep diffuse cloth and glass distinct.
             if color in (0xdb8857,0xeea16c,0xae6452,0x152433):
@@ -67,13 +75,6 @@ for mesh in city["meshes"]:
     name=mesh["name"]
     add(name,faces(mesh),160 if name=='Streets' else 512)
     if name.startswith('Shop'):add(name+'Far',faces(mesh,True),512)
-# Keep the skeleton, assign a distinct jacket and cap to each resident.
-for mesh in city["meshes"]:
-    if mesh['name'] not in ('Hero','Arm'): continue
-    for suffix,shirt in [('Mint',0x1aaf8a),('Blue',0x4874c8),('Pink',0xbe4381),('Police',0x245442)]:
-        m=mesh.copy()
-        m['c']=[shirt if c in (0xe95727,0x166664) else c for c in mesh['c']]
-        add(m['name']+suffix,faces(m),512)
 def kiosk():
     def cube(x,y,z,w,h,d,rgb):
         pts=[(x+i*w/2,y+j*h/2,z+k*d/2) for i in (-1,1) for j in (-1,1) for k in (-1,1)]
@@ -89,6 +90,16 @@ def kiosk():
 add('Kiosk',kiosk(),512)
 add('Gate',ring(),512)
 add('Shade',shadow(),512)
+import market
+market.bake(add)
+# Tùy chọn thay quầy đã chuyển đổi bằng Blender, không đóng gói GLB gốc.
+for k in range(3):
+    name='Stand'+str(k)
+    path=root.parent/'Art/Props'/(name+'.bin')
+    if path.exists():
+        raw=path.read_bytes()
+        if not 30<=len(raw)<=120000 or len(raw)%30:raise ValueError(path)
+        meshes[name]=(512,raw)
 from coast import bake
 bake(add)
 with (root.parent/'Assets/Resources/quarter.bytes').open('rb') as q:
@@ -119,3 +130,6 @@ print('Meshes:',len(meshes),'VBO bytes:',sum(len(b) for s,b in meshes.values()))
 print('Triangles:',{n:len(b)//30 for n,(s,b) in meshes.items() if not n.startswith("Block")})
 from shadows import bake_shadows
 bake_shadows(city,out)
+
+import surfaces
+surfaces.bake(out)

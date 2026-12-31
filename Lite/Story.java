@@ -4,7 +4,7 @@ import static java.lang.Math.*;
 
 /** Cuộn phim cuối. Values of cash are thousands of đồng, all offline. */
 final class Story {
-    static final int CLOSED=0, TALK=1, SHOP=2, JOURNAL=3, RESULT=4, CONFIRM=5, GARAGE=6, DROP=7, REPLAY=8, STRIKE=9, SHORE=10, OLD=11, MAP=12;
+    static final int CLOSED=0, TALK=1, SHOP=2, JOURNAL=3, RESULT=4, CONFIRM=5, GARAGE=6, DROP=7, REPLAY=8, STRIKE=9, SHORE=10, OLD=11, MAP=12, COUNTER=13;
     static final String[] PEOPLE={"Mai","Cô Hạnh","Bác Sơn","Vinh","Minh","Lan","Tú","An","Long","Thảo","Hải","Phương","Khoa","Tâm","Trúc","Vũ","Linh","Thắng","Yến","Đức"};
     static final String[] COAST={"Bảo","Ly","Hùng","Ngọc","Hà","Khánh","Cường","Hương","Tuấn","Quỳnh","Thanh","Thư","Sơn","Hoa","Lâm","Ngân"};
     static final float[] SX={-2,2.6f,5,-4,6,-10,14,14,-14,9.65f,21,-19,25,22,-25,-6};
@@ -27,13 +27,22 @@ final class Story {
     static final int[] SEA_ACT={WAVE,STRETCH,RUN,SWIM,SWIM,SELL,BALL,BALL,PHOTO,REST,RUN,SWIM,READ,SWIM,WALK,PHONE};
     static final String[] ROLES={"Đi dạo","Chạy bộ","Chụp ảnh","Gọi điện","Đọc sách","Vẫy tay","Bơi","Khởi động","Bóng chuyền","Tắm nắng","Bán hàng"};
     static final int[] OUTFIT={-1,0,1,2,0,-1,1,2,-1,0,3,2,-1,0,3,-1};
-    int activity(int i){return (g.beach?SEA_ACT:CITY_ACT)[i];}
-    String name(int i){return (g.beach?COAST:PEOPLE)[i];}
+    final Market market=new Market();
+    // Tách trạng thái va chạm khỏi hiệu ứng giật túi, tránh trả thưởng nhầm.
+    final float[] recover=new float[20],fallenX=new float[20],fallenZ=new float[20];
+    final boolean[] fatal=new boolean[20];
+    final float[] pace=new float[20];
+    int activity(int i){return i>=Market.FIRST?SELL: (g.beach?SEA_ACT:CITY_ACT)[i];}
+    String name(int i){return i>=Market.FIRST?Market.NAMES[market.type[i]]: (g.beach?COAST:PEOPLE)[i];}
     int beachTask, victim=-1;
     float reaction,reach;
     boolean fight;
     void setPlace(){
         count=g.beach?COAST.length:PEOPLE.length;
+        java.util.Arrays.fill(recover,0);
+        java.util.Arrays.fill(fatal,false);
+        market.refresh(this,true);
+        if(!g.old&&!g.beach)g.quarter.lake(0);
         beachTask=0;reaction=reach=0;victim=-1;fight=false;
         for(int i=0;i<4;i++){px[i]=X[i];pz[i]=Z[i];angle[i]=i==2?(float)PI:-1.57f;}
         angle[0]=2.25f;placeWalkers();revision++;
@@ -58,7 +67,7 @@ final class Story {
     static final String[] CHAT={"Cửa hàng của cô Hạnh ở bờ tây hồ.","Đi một vòng quanh hồ kiếm được 100k.",
             "Tớ thích tiếng xe máy buổi sớm ở đây.","Ghé Mai để chọn xe trong bãi nhé."};
     final Game g;
-    final float[] px=new float[20],pz=new float[20],angle=new float[20];
+    final float[] px=new float[Market.END],pz=new float[Market.END],angle=new float[Market.END];
     final float[] trailX=new float[128],trailZ=new float[128];
     int count=20,chapter,cash=60,panel,person,revision,ending,stolen,served;
     int head,tail,delivery=-1,delivered;
@@ -70,6 +79,7 @@ final class Story {
     String[] actions;
     Story(Game game){
         g=game;
+        for(int i=0;i<pace.length;i++)pace[i]=.8f+.4f*((i*37)%19)/18;
         setPlace();
     }
     void placeWalkers(){
@@ -80,7 +90,7 @@ final class Story {
                 float time=g.time;
                 px[i]=SX[i];pz[i]=SZ[i];angle[i]=i==0?2.36f:i==1?-2.57f:3.12f;
                 if(role==RUN||role==SWIM||role==WALK){
-                    float a=time*(role==RUN?.63f:.32f)+i;
+                    float a=time*pace[i]*(role==RUN?.63f:.32f)+i;
                     px[i]+=(float)sin(a)*(role==RUN?4.5f:2.4f);
                     angle[i]=cos(a)>0?1.5708f:-1.5708f;
                 }
@@ -90,7 +100,7 @@ final class Story {
         }
         for(int i=4;i<count;i++){
             int role=activity(i);
-            float t=(37+416f*(i-4)/(count-4)+g.time*(role==RUN?2.65f:role==WALK?1.2f:0))%416;
+            float t=(37+416f*(i-4)/(count-4)+g.time*pace[i]*(role==RUN?2.65f:role==WALK?1.2f:0))%416;
             int side=(int)(t/104);
             float offset=t-side*104-52;
             px[i]=side==0?-52:side==1?offset:side==2?52:-offset;
@@ -107,7 +117,8 @@ final class Story {
     int nearby(){
         if(abs(g.speed)>1)return -1;
         int best=-1;float dist=4.6f*4.6f;
-        for(int i=0;i<count;i++){
+        for(int i=0;i<market.end;i++){
+            if(i<count&&recover[i]>0)continue;
             float d=g.active.distance2(px[i],pz[i]);
             if(i==contact()&&d<4.6f*4.6f&&!g.beach)return i;
             if(d<dist){
@@ -147,6 +158,7 @@ final class Story {
         }
         person=nearby();
         if(person<0)return;
+        if(person>=Market.FIRST){market.menu(this);return;}
         if(g.old){
             show(OLD,name(person)+"  /  "+ROLES[activity(person)],
                 person==1?"Cà phê đá đây, uống một cốc cho tỉnh nhé!":"Bạn đang ở "+g.quarter.current.name+".",
@@ -201,6 +213,7 @@ final class Story {
         if(panel==CLOSED||option<0||option>=actions.length)return;
         int old=panel;
         close();
+        if(old==COUNTER){if(option==0)market.buy(this);return;}
         if(old==STRIKE){if(option==0)offence(true);return;}
         if(old==OLD){
             if(option==1||option==2){confirmAction(option);return;}
@@ -349,8 +362,39 @@ final class Story {
         }
         if(wanted<=0){cooldown=12;revision++;}
     }
+    // Quét đường đi trong một bước mô phỏng theo hai trục cục bộ của xe.
+    void impact(float x0,float z0){
+        float speed=abs(g.speed);
+        if(speed<2.5f||g.beach)return;
+        Game.Object3d p=g.active;
+        float sn=(float)sin(p.a),cs=(float)cos(p.a);
+        float travel=(p.x-x0)*sn+(p.z-z0)*cs;
+        float half=p.bike?1:p.radius*1.24f,side=p.bike?.57f:1.17f;
+        for(int i=0;i<count;i++){
+            if(recover[i]>0)continue;
+            float dx=px[i]-x0,dz=pz[i]-z0,along=dx*sn+dz*cs;
+            if(abs(dx*cs-dz*sn)>side||along<min(0,travel)-half||along>max(0,travel)+half)continue;
+            fatal[i]=speed>=9;
+            recover[i]=fatal[i]?32:4;
+            fallenX[i]=px[i];fallenZ[i]=pz[i];
+            g.speed*=.76f;
+            if(wanted<=0){
+                policeX=x0-10*sn;policeZ=z0-10*cs;
+                head=0;tail=1;trailX[0]=p.x;trailZ[0]=p.z;
+            }
+            fight=true;reaction=0;victim=-1;
+            wanted=max(wanted,fatal[i]?16:8);
+            g.hint(fatal[i]?"Tai nạn chết người • Bị truy đuổi":"Va chạm • Bị truy đuổi",3);
+        }
+    }
     void tick(float dt){
         placeWalkers();
+        market.refresh(this,false);
+        for(int i=0;i<count;i++)if(recover[i]>0){
+            recover[i]=max(0,recover[i]-dt);
+            if(recover[i]>0){px[i]=fallenX[i];pz[i]=fallenZ[i];}
+            else fatal[i]=false;
+        }
         boost=max(0,boost-dt);cooldown=max(0,cooldown-dt);
         if(wanted>0)pursuit(dt);
         reaction=max(0,reaction-dt);reach=max(0,reach-dt);
@@ -361,6 +405,7 @@ final class Story {
             }
             return;
         }
+        g.quarter.lake(dt);
         if(delivery>=0){
             jobTime-=dt;
             if(jobTime<=0){delivery=-1;revision++;g.hint("Đơn quá giờ • Thử lại với người đi đường",3);}

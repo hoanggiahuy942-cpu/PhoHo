@@ -5,7 +5,7 @@ tools=${TOOLS:-${ANDROID_HOME}/build-tools/35.0.0}
 platform=${PLATFORM:-${ANDROID_HOME}/platforms/android-35/android.jar}
 mkdir -p out/classes out/assets
 python3 bake.py
-cp street.vert street.frag sky.vert sky.frag ../Assets/Resources/cover.png out/assets/
+cp lights.vert lights.frag street.vert street.frag sky.vert sky.frag ../Assets/Resources/cover.png out/assets/
 if [[ -n "${ECJ:-}" ]]; then
   java -jar "$ECJ" -8 -proc:none -encoding UTF-8 -bootclasspath "$platform" -d out/classes *.java
 else
@@ -15,9 +15,14 @@ fi
 "$tools/aapt" package -f -M AndroidManifest.xml -S res -A out/assets -I "$platform" -F out/raw.apk
 (cd out; "$tools/aapt" add raw.apk classes.dex)
 "$tools/zipalign" -f 4 out/raw.apk out/aligned.apk
-if [[ ! -f out/debug.jks ]]; then
-  keytool -genkeypair -keystore out/debug.jks -alias lite -dname "CN=Pho Ho Lite Test" -keyalg RSA -keysize 2048 -validity 3650 -storepass android -keypass android
+keystore=${PHOHO_KEYSTORE:-out/debug.jks}
+if [[ -n "${PHOHO_KEYSTORE:-}" && ! -s "$keystore" ]]; then
+  echo "Missing signing key" >&2
+  exit 1
 fi
-"$tools/apksigner" sign --ks out/debug.jks --ks-pass pass:android --out out/PhoHo-Lite.apk out/aligned.apk
+if [[ ! -f "$keystore" ]]; then
+  keytool -genkeypair -keystore "$keystore" -alias lite -dname "CN=Pho Ho Lite Test" -keyalg RSA -keysize 2048 -validity 3650 -storepass android -keypass android
+fi
+"$tools/apksigner" sign --ks "$keystore" --ks-pass pass:android --out out/PhoHo-Lite.apk out/aligned.apk
 "$tools/apksigner" verify --verbose out/PhoHo-Lite.apk
 "$tools/aapt" dump badging out/PhoHo-Lite.apk

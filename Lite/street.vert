@@ -6,6 +6,9 @@ uniform vec3 eye;
 uniform vec4 basis;
 uniform vec3 lens;
 uniform float limb;
+// RGB của áo hoặc trạng thái hai đèn. W là góc nghiêng thân xe.
+uniform vec4 style;
+varying mediump vec4 surface;
 varying mediump vec3 color;
 varying mediump float opacity;
 varying highp vec3 world;
@@ -18,6 +21,7 @@ void main(){
         p.xz*=turn.zw;
     }
     if(limb<-.5 && turn.z<.9 && p.y>1.)p.y=2.45+(p.y-3.2)*.32;
+    p.x-=style.w*p.y;
     world=model.xyz+vec3(p.x*turn.y+p.z*turn.x,p.y,p.z*turn.y-p.x*turn.x);
     vec3 v=world-eye;
     float front=dot(v.xz,basis.xy);
@@ -30,8 +34,11 @@ void main(){
     float material=floor(tint.a*255.+.5);
     opacity=1.;
     if(abs(material-60.)<.1)opacity=max(0.,.93-length(pos.xz*model.w));
-    if(material>250.){
-        color=color*1.22+vec3(.16,.065,.025);
+    surface=vec4(0.);
+    if(material>239.){
+        float power=material>250.?1.:material<241.5?.14+style.x*1.25+style.y*.34:.12+style.y*1.24;
+        color*=.42+power;
+        surface.w=2.+power;
     }else if(material>99. || (material>9. && material<26.)){
         bool paint=material>99.;
         float code=material-(paint?100.:10.);
@@ -42,14 +49,12 @@ void main(){
         vec3 ray=normalize(v);
         float edge=1.-abs(dot(normal,ray));
         if(paint){
-            vec3 reflection=reflect(ray,normal);
-            vec3 sky=mix(vec3(1.,.48,.29),vec3(.17,.31,.59),smoothstep(.0,.77,reflection.y));
-            float glint=pow(max(dot(reflection,normalize(vec3(.62,.187,.82))),0.),48.);
-            color=mix(color,sky,(.08+.33*edge*edge)*smoothstep(-.32,.18,reflection.y));
-            color+=vec3(1.,.85,.56)*glint;
+            surface.xyz=reflect(ray,normal);
+            surface.w=.14+.49*edge*edge;
         }else{
-            float rim=max(0.,dot(normal,vec3(.62,.0,.78)));
-            color+=vec3(.49,.16,.104)*rim*edge*edge;
+            float rim=max(0.,dot(normal,vec3(-.216,.0,.968)));
+            color+=vec3(.57,.17,.108)*rim*edge*edge;
         }
-    }
+    }else if(material==85.)surface.w=-1.;
+    else if(material==40.)color*=style.rgb;
 }

@@ -20,7 +20,7 @@ final class Hud extends View implements Runnable {
     final RectF rect=new RectF();
     final Path arrow=new Path();
     float unit,w,h,lookX,lookY;
-    int joy=-1,gas=-1,look=-1;
+    int joy=-1,gas=-1,stopPedal=-1,reverse=-1,look=-1;
     long prev;
     boolean minimum,started,home=true;
     final Bitmap cover;
@@ -93,7 +93,7 @@ final class Hud extends View implements Runnable {
         game.paused=value;clear();invalidate();
         if(!value&&started)start();
     }
-    void clear(){game.clearInput();joy=gas=look=-1;}
+    void clear(){game.clearInput();joy=gas=stopPedal=reverse=look=-1;}
     @Override public void run(){
         if(!started||home)return;
         long now=SystemClock.uptimeMillis();
@@ -116,23 +116,32 @@ final class Hud extends View implements Runnable {
     }
     private void move(int id,float x,float y){
         if(id==joy){
-            float dx=x-87,dy=h-83-y;
+            float dx=x-(game.walking()?87:96),dy=h-83-y;
             float len=max(40,(float)sqrt(dx*dx+dy*dy));
-            game.steer=dx/len;game.throttle=dy/len;
+            if(game.walking()){game.steer=dx/len;game.throttle=dy/len;}
+            else game.steer=Game.clamp(signum(dx)*max(0,abs(dx)-6)/42,-1,1);
         }else if(id==look){
             game.orbit-=(x-lookX)*4/w;
             game.tilt=Game.clamp(game.tilt+(y-lookY)*6/h,-1.1f,4);
             lookX=x;lookY=y;
         }
     }
+    // Mỗi bàn đạp giữ một ID cảm ứng độc lập. Phanh luôn ưu tiên.
+    void pedals(){
+        game.brake=stopPedal>=0;
+        game.throttle=game.brake||((gas>=0)==(reverse>=0))?0:gas>=0?1:-1;
+    }
     @Override public boolean onTouchEvent(MotionEvent e){
         int action=e.getActionMasked(),i=e.getActionIndex(),id=e.getPointerId(i);
         float x=e.getX(i)/unit,y=e.getY(i)/unit;
         if(action==MotionEvent.ACTION_CANCEL){clear();return true;}
         if(action==MotionEvent.ACTION_UP||action==MotionEvent.ACTION_POINTER_UP){
-            if(joy==id){joy=-1;game.throttle=game.steer=0;}
+            if(joy==id){joy=-1;game.steer=0;if(game.walking())game.throttle=0;}
             if(look==id){look=-1;game.looking=false;}
-            if(gas==id){gas=-1;game.brake=false;}
+            if(gas==id)gas=-1;
+            if(stopPedal==id)stopPedal=-1;
+            if(reverse==id)reverse=-1;
+            if(!game.walking())pedals();else game.brake=stopPedal>=0;
             return true;
         }
         if(action==MotionEvent.ACTION_MOVE){
@@ -176,12 +185,22 @@ final class Hud extends View implements Runnable {
         else if(x>w-307&&x<w-207&&y>15&&y<76){game.travel();clear();save();invalidate();}
         else if(x>w-85&&y<83)pause(true);
         else if(x>w-76&&y>=83&&y<139)game.nextCamera();
+        else if(x>w-74&&y>=139&&y<188){
+            game.night=!game.night;game.hint(game.night?"Đêm mưa":"Chiều vàng",1.6f);
+        }
         else if(x<350&&y<115){story.journal();clear();invalidate();}
         else if(x>w-175&&y>h-184&&y<h-123&&(story.nearby()>=0||story.wanted>0)){
             story.talk();clear();invalidate();
         }
-        else if(x>w-116&&y>h-123)game.use();
-        else if(x>w-205&&y>h-116){gas=id;game.brake=true;}
+        else if(game.walking()&&x>w-116&&y>h-123){game.use();clear();}
+        else if(game.walking()&&x>w-205&&y>h-116){stopPedal=id;game.brake=true;}
+        else if(!game.walking()&&x>w-250&&x<w-170&&y>h-185&&y<h-122){game.use();clear();}
+        else if(!game.walking()&&x>w-250&&y>=h-122){
+            if(x>w-104){if(gas<0)gas=id;}
+            else if(x>w-187){if(stopPedal<0)stopPedal=id;}
+            else if(reverse<0)reverse=id;
+            pedals();
+        }
         else if(x<186&&y>h-180&&joy<0){joy=id;move(id,x,y);}
         else if(look<0){look=id;lookX=x;lookY=y;game.looking=true;}
         return true;
@@ -260,7 +279,7 @@ final class Hud extends View implements Runnable {
         chevron(c,219,95,3,MINT);
         if(!home)left(c,"↺   Về điểm đầu",7,144,14,WHITE);
         c.restore();
-        right(c,"PHỐ HỒ    /    0.7",w-26,h-20,10,0xdffff9e9);
+        right(c,"PHỐ HỒ    /    0.8",w-26,h-20,10,0xdffff9e9);
     }
     float mapScale(){return min(w*.55f/930,(h-42)/990);}
     void network(Canvas c,float ox,float oy,float r,boolean full){
@@ -339,9 +358,10 @@ final class Hud extends View implements Runnable {
             }
         }
         if(!game.beach&&!game.old)for(Game.Object3d car:game.cars)dot(c,ox+car.x*r,oy-car.z*r,1.5f,0xffdfeeee);
-        for(int i=0;i<story.count;i++){
+        for(int i=0;i<story.market.end;i++){
+            if(i<story.count&&story.recover[i]>0)continue;
             float x=ox+story.px[i]*r,y=oy-story.pz[i]*r;
-            dot(c,x,y,3,INK);dot(c,x,y,2.2f,MINT);
+            dot(c,x,y,3,INK);dot(c,x,y,2.2f,i>=Market.FIRST?0xffff8964:MINT);
         }
         float tx=(story.targetX()-p.x)*r,tz=(p.z-story.targetZ())*r;
         float len=max(.01f,(float)hypot(tx,tz));
@@ -359,48 +379,60 @@ final class Hud extends View implements Runnable {
         ring(c,mx,my,53,2.4f,story.wanted>0?0xffff5533:MINT,46,88);
         dot(c,mx,23,8,INK);center(c,"N",mx,23,10,WHITE);
     }
+    void pedal(Canvas c,float x,float width,float height,String label,int color,boolean held){
+        float y=h-27-height;
+        plate(c,x-width/2-2,y-2,width+4,height+4,19,0xa4071021);
+        plate(c,x-width/2,y,width,height,17,held?color:0xe61c2c40);
+        int ink=held?INK:color;
+        for(int i=-1;i<=1;i++)plate(c,x+i*9-2,y+10,4,height-42,2,ink);
+        center(c,label,x,h-45,14,ink);
+    }
     void controls(Canvas c){
         float x=87,y=h-83;
-        dot(c,x,y,53,0x4c0e1827);
-        ring(c,x,y,52,1.4f,0x8bffffff,0,360);
-        for(int i=0;i<4;i++){
-            c.save();c.translate(x,y);c.rotate(90*i);c.rotate(-90);
-            chevron(c,45,0,4,0xafffffff);c.restore();
-        }
-        float kx=x+game.steer*32,ky=y-game.throttle*32;
-        dot(c,kx,ky,23,0x44000f22);dot(c,kx,ky,20,joy>=0?MINT:0xeaffffff);
-        x=w-68;y=h-73;
-        dot(c,x,y,41,0xaa0b1222);
-        ring(c,x,y,39,1.3f,0xaaffffff,0,360);
-        dot(c,x,y,35,GOLD);
-        c.save();c.translate(x,y-7);
-        if(game.beach){
-            line(c,-13,0,0,-10,3,INK);line(c,13,0,0,-10,3,INK);
-            plate(c,-9,-2,18,12,1,INK);plate(c,-2,3,4,8,1,GOLD);
-        }else if(game.walking()){
-            plate(c,-15,-2,30,10,3,INK);
-            line(c,-12,-1,-8,-9,3,INK);line(c,12,-1,8,-9,3,INK);line(c,-8,-9,8,-9,3,INK);
-            dot(c,-10,3,2,GOLD);dot(c,10,3,2,GOLD);
-            plate(c,-13,6,5,5,2,INK);plate(c,8,6,5,5,2,INK);
+        if(!game.walking()){
+            plate(c,19,y-33,155,66,33,0xa50b1726);
+            chevron(c,155,y,9,MINT);
+            c.save();c.translate(37,y);c.rotate(180);chevron(c,0,0,9,MINT);c.restore();
+            dot(c,96+game.steer*39,y,22,joy>=0?MINT:WHITE);
+            pedal(c,w-60,74,92,"GA",MINT,gas>=0);
+            pedal(c,w-145,68,75,"PHANH",0xffff8270,stopPedal>=0);
+            pedal(c,w-218,54,63,"LÙI",GOLD,reverse>=0);
+            plate(c,w-248,h-172,80,44,22,0xe4131a29);
+            center(c,"XUỐNG",w-208,h-150,13,GOLD);
         }else{
-            line(c,-11,-10,-11,10,3,INK);line(c,-10,-10,0,-10,3,INK);
-            line(c,-10,10,0,10,3,INK);line(c,-5,0,13,0,3,INK);chevron(c,13,0,6,INK);
-        }
-        c.restore();
-        center(c,game.beach?"VỀ PHỐ":game.walking()?"LÊN XE":"XUỐNG",x,y+15,11,INK);
-        x=w-157;y=h-63;
-        int fg=game.brake?INK:WHITE;
-        dot(c,x,y,31,game.brake?MINT:0x9f101927);ring(c,x,y,30,1.3f,0xb5ffffff,0,360);
-        if(game.walking()){
+            dot(c,x,y,53,0x4c0e1827);
+            ring(c,x,y,52,1.4f,0x8bffffff,0,360);
+            for(int i=0;i<4;i++){
+                c.save();c.translate(x,y);c.rotate(90*i);c.rotate(-90);
+                chevron(c,45,0,4,0xafffffff);c.restore();
+            }
+            float kx=x+game.steer*32,ky=y-game.throttle*32;
+            dot(c,kx,ky,23,0x44000f22);dot(c,kx,ky,20,joy>=0?MINT:0xeaffffff);
+            x=w-68;y=h-73;
+            dot(c,x,y,41,0xaa0b1222);
+            ring(c,x,y,39,1.3f,0xaaffffff,0,360);
+            dot(c,x,y,35,GOLD);
+            c.save();c.translate(x,y-7);
+            if(game.beach){
+                line(c,-13,0,0,-10,3,INK);line(c,13,0,0,-10,3,INK);
+                plate(c,-9,-2,18,12,1,INK);plate(c,-2,3,4,8,1,GOLD);
+            }else{
+                plate(c,-15,-2,30,10,3,INK);
+                line(c,-12,-1,-8,-9,3,INK);line(c,12,-1,8,-9,3,INK);line(c,-8,-9,8,-9,3,INK);
+                dot(c,-10,3,2,GOLD);dot(c,10,3,2,GOLD);
+                plate(c,-13,6,5,5,2,INK);plate(c,8,6,5,5,2,INK);
+            }
+            c.restore();
+            center(c,game.beach?"VỀ PHỐ":game.nearest==null?"GỌI XE":"LÊN XE",x,y+15,11,INK);
+            x=w-157;y=h-63;
+            int fg=game.brake?INK:WHITE;
+            dot(c,x,y,31,game.brake?MINT:0x9f101927);ring(c,x,y,30,1.3f,0xb5ffffff,0,360);
             dot(c,x+5,y-16,3.3f,fg);
             line(c,x+3,y-11,x-3,y-2,3,fg);line(c,x-3,y-2,x-12,y+1,3,fg);
             line(c,x-3,y-2,x+5,y+3,3,fg);line(c,x-8,y-9,x+3,y-11,2.6f,fg);
             line(c,x+3,y-11,x+10,y-6,2.6f,fg);
-        }else{
-            ring(c,x,y-7,9,2,fg,0,360);ring(c,x,y-7,13,1.8f,fg,-46,92);
-            ring(c,x,y-7,13,1.8f,fg,134,92);center(c,"!",x,y-7,13,fg);
+            center(c,game.beach&&game.active.z>8?"BƠI":"CHẠY",x,y+13,10,fg);
         }
-        center(c,game.beach&&game.active.z>8?"BƠI":game.walking()?"CHẠY":"PHANH",x,y+13,10,fg);
         int npc=story.nearby();
         if(npc>=0||story.wanted>0){
             x=w-160;y=h-172;
@@ -412,7 +444,7 @@ final class Hud extends View implements Runnable {
             if(story.wanted>0)left(c,story.fight?"NỘP PHẠT":"TRẢ TÚI",x+45,y+22,14,accent);
             else{
                 left(c,story.name(npc),x+45,y+14,10,accent);
-                left(c,(game.beach?npc==5:npc==1&&story.delivery!=1)?"Mua hàng":"Nói chuyện",x+45,y+29,14,WHITE);
+                left(c,(game.beach?npc==5:npc>=Market.FIRST||npc==1&&story.delivery!=1)?"Mua hàng":"Nói chuyện",x+45,y+29,14,WHITE);
             }
         }
     }
@@ -510,6 +542,10 @@ final class Hud extends View implements Runnable {
         dot(c,w-44,44,22,0xbe101b29);
         ring(c,w-44,44,21,1,0x72ffffff,0,360);
         plate(c,w-51,36,5,16,1.5f,WHITE);plate(c,w-42,36,5,16,1.5f,WHITE);
+        dot(c,w-44,160,21,0xcd101b29);
+        dot(c,w-44,160,game.night?7:10,GOLD);
+        if(game.night)ring(c,w-44,160,12,2,GOLD,0,360);
+        else dot(c,w-40,156,9,INK);
         dot(c,w-44,108,21,0xbe101b29);
         plate(c,w-55,102,22,14,3,WHITE);
         plate(c,w-49,99,10,6,2,WHITE);

@@ -6,8 +6,14 @@ import vn.phoho.lite.Game.Object3d;
 
 /** Reusable display list. No Android, GPU or transient collections in the simulation. */
 final class Frame {
-    static final int STRIDE=8;
-    final Mesh[] meshes=new Mesh[768];
+    static final int STRIDE=12;
+    final Effects fx=new Effects(this);
+    float dusk;
+    final Mesh[] stands=new Mesh[3],locals=new Mesh[4];
+    private static final int[] COLORS={0x22bc90,0x4a96f1,0xf55582,0xf5bd34,0xa685fa,0xe45c2e,0x2acea9,0xf6eacf};
+    final int[] wardrobe=new int[Market.END];
+    int cloth=0xffffff;
+    final Mesh[] meshes=new Mesh[896];
     final float[] transforms=new float[meshes.length*STRIDE];
     int count,triangles;
     float cx,cy,cz,s,c,down,horizontal,aspect;
@@ -22,11 +28,14 @@ final class Frame {
             shirts[i]=game.meshes.get("Swim"+(i-5));sleeves[i]=game.meshes.get("ArmBeach");
         }
         gate=game.meshes.get("Gate");shade=game.meshes.get("Shade");
-        String[] palette={"","Mint","Blue","Pink","Police"};
-        for(int i=0;i<palette.length;i++){
-            shirts[i]=game.meshes.get(i==0?"Nam":"Hero"+palette[i]);
-            sleeves[i]=game.meshes.get(i==0?"ArmNam":"Arm"+palette[i]);
+        for(int i=0;i<5;i++){
+            shirts[i]=game.meshes.get(i==0?"Nam":"Hero");
+            sleeves[i]=game.meshes.get(i==0?"ArmNam":"Arm");
         }
+        for(int i=0;i<4;i++)locals[i]=game.meshes.get("Resident"+i);
+        for(int i=0;i<3;i++)stands[i]=game.meshes.get("Stand"+i);
+        java.util.Random rng=new java.util.Random(980);
+        for(int i=0;i<wardrobe.length;i++)wardrobe[i]=COLORS[rng.nextInt(COLORS.length)];
     }
     private boolean visible(float x,float z,float radius,float distance){
         float dx=x-cx,dz=z-cz;
@@ -42,6 +51,8 @@ final class Frame {
         transforms[i+3]=1/mesh.scale;
         transforms[i+4]=(float)sin(angle);transforms[i+5]=(float)cos(angle);
         transforms[i+6]=width;transforms[i+7]=length;
+        transforms[i+8]=(cloth>>16)/255f;transforms[i+9]=((cloth>>8)&255)/255f;
+        transforms[i+10]=(cloth&255)/255f;transforms[i+11]=0;
         // The two limb meshes use the last pair for their X-axis rotation.
         if(mesh==leg||mesh==namLeg||mesh.name.startsWith("Arm")){transforms[i+6]=(float)sin(swing);transforms[i+7]=(float)cos(swing);}
     }
@@ -50,6 +61,7 @@ final class Frame {
     }
     private void actor(float x,float z,float a,float swing,boolean bike,int color,int id){
         Story st=game.story;
+        cloth=id>=0?wardrobe[id]:color==4?0x1a684d:color==0?0xffffff:COLORS[color];
         int role=id<0?-1:st.activity(id);
         float phase=game.time*3.2f+id;
         boolean wet=game.beach&&z>8;
@@ -58,7 +70,9 @@ final class Frame {
         if(startled){a=(float)atan2(x-game.active.x,z-game.active.z);y+=.14f*abs((float)sin(st.reaction*5));}
         if(role==Story.BALL)y+=.28f*max(0,(float)cos(game.time*3+id*PI));
         if(!bike&&!wet)add(shade,x,game.beach?.226f:.081f,z,0,0,.42f,.42f);
-        add(shirts[color],x,y,z,a,0,1,1);
+        boolean local=color>0&&color<=4;
+        int face=bike||color==4?3:role==Story.SELL?2:id&1;
+        add(local?locals[face]:shirts[color],x,y,z,a,0,1,1);
         float dx=(float)cos(a),dz=-(float)sin(a);
         for(int i=-1;i<=1;i+=2){
             float arm=bike?-1.24f:-i*swing;
@@ -73,10 +87,11 @@ final class Frame {
             else if(role==Story.SELL)arm=-.67f+i*.23f*(float)sin(phase);
             if(startled)arm=-2.23f+i*.29f;
             if(color==0&&i==1&&st.reach>0)arm=-1.61f*(float)sin(st.reach*PI/.48f);
-            float width=color==0?.239f:color>=5?.217f:.29f;
+            float width=color==0?.239f:color>=5?.217f:.242f;
             add(color==0?namLeg:color>=5?foot:leg,x+i*.107f*dx,y+.84f,z+i*.107f*dz,a,bike?-.63f:i*swing,1,1);
             add(sleeves[color],x+i*width*dx,y+1.32f,z+i*width*dz,a,arm,1,1);
         }
+        cloth=0xffffff;
         if(id>=0&&!wet&&!startled){
             if(role==Story.PHOTO||role==Story.READ){
                 boolean read=role==Story.READ;
@@ -87,6 +102,45 @@ final class Frame {
         }
         if(color==0&&st.wanted>0&&!st.fight)
             add(game.meshes.get("Bag"),x+.29f*dx,y+.72f,z+.29f*dz,a,0,1,1);
+    }
+    void vehicle(Mesh mesh,float x,float z,float a,boolean bike,boolean moving,boolean braking,float lean,boolean low){
+        float dx=x-cx,dz=z-cz;
+        boolean lod=dx*dx+dz*dz>(low?17*17:29*29);
+        boolean mini=mesh.name.equals("Car0");
+        boolean lamps=moving&&dusk>.36f;
+        if(!lod)add(shade,x,.078f,z,a,0,bike?.47f:1.13f,bike?1:mini?1.83f:2.52f);
+        add(lod?game.meshes.get(bike?"MotoFar":"AutoFar"):mesh,x,.045f,z,a,0,1,1);
+        int at=(count-1)*STRIDE;
+        transforms[at+8]=braking?1:0;transforms[at+9]=lamps?1:0;transforms[at+11]=lean;
+        if(moving)fx.car(x,z,a,bike,mini,braking,lamps);
+
+    }
+    void parked(Object3d car,boolean low){
+        boolean active=car==game.active;
+        float lean=active?game.filteredSteer*Game.clamp(game.speed/8,-1,1)*(car.bike?-.19f:.056f):0;
+        vehicle(car.mesh,car.x,car.z,car.a,car.bike,active,active&&(game.brake||
+                game.speed*game.throttle<0||abs(game.speed)<.15f),lean,low);
+    }
+    void streetLife(boolean low){
+        for(Quarter.Rider r:game.quarter.traffic){
+            if((game.old&&r.lane==null)||!visible(r.x,r.z,2.6f,low?38:56))continue;
+            vehicle(r.bike,r.x,r.z,r.a,!r.car,true,r.braking,r.lean,low);
+            if(!r.car&&meshes[count-1]==r.bike)actor(r.x,r.z,r.a,0,true,1);
+        }
+        Story st=game.story;
+        for(int i=Market.FIRST;i<st.market.end;i++){
+            float x=st.px[i],z=st.pz[i],a=st.angle[i];
+            if(!visible(x,z,2.6f,low?18:27))continue;
+            int k=st.market.type[i];
+            add(stands[k==3||k==6||k==8?2:k==1||k==5||k==7||k==9?1:0],x,.045f,z,a,0,1,1);
+            if(hypot(cx-x,cz-z)>(low?11:17)){
+                cloth=wardrobe[i];add(game.meshes.get("WalkerFar"),x,.05f,z,a,0,1,1);cloth=0xffffff;
+            }else actor(x,z,a,0,false,1,i);
+            for(int sign=-1;sign<=1;sign+=2){
+                float u=(float)sin(a),v=(float)cos(a);
+                fx.quad(x+u*.78f+sign*.96f*v,2,z+v*.78f-sign*.96f*u,.64f,.73f,0xff470b,.41f+.5f*dusk,false);
+            }
+        }
     }
     private void drawQuarter(boolean minimum,float far){
         Quarter q=game.quarter;
@@ -106,22 +160,13 @@ final class Frame {
                     if(m.kind==3&&dx*dx+dz*dz<8)continue;
                 }
                 add(m.mesh,m.x,m.y,m.z,m.a,0,m.w,m.d);
+                if(m.kind==1||m.mesh.name.equals("Lamp"))fx.lamp(m.x,m.z,m.a,m.kind==1?.23f:1.15f,m.kind!=1);
             }
-        for(int i=0;i<(minimum?3:q.traffic.length);i++){
-            Quarter.Rider r=q.traffic[i];
-            if(r.lane==null||!visible(r.x,r.z,2,minimum?27:41))continue;
-            add(shade,r.x,.076f,r.z,r.a,0,.43f,1);
-            add(r.bike,r.x,.044f,r.z,r.a,0,1,1);
-            actor(r.x,r.z,r.a,0,true,i%3+1);
-        }
         Object3d car=q.vehicle;
-        if(visible(car.x,car.z,3,60)){
-            add(shade,car.x,.079f,car.z,car.a,0,car.bike?.46f:1.2f,car.radius*1.35f);
-            add(car.mesh,car.x,.045f,car.z,car.a,0,1,1);
-        }
+        if(visible(car.x,car.z,3,60))parked(car,minimum);
     }
     void build(float ratio,boolean minimum){
-        aspect=ratio;count=triangles=0;
+        aspect=ratio;count=triangles=fx.size=0;dusk=game.dusk;
         Object3d p=game.active;
         float a=p.a+game.orbit,d=(game.walking()?5.45f:p.bike?6.4f:8.45f)*game.cameraZoom,free=d;
         s=(float)sin(a);c=(float)cos(a);
@@ -154,21 +199,33 @@ final class Frame {
                 if(shop&&item.distance2(cx,cz)>limit*limit)m=item.distant;
             }
             add(m,item.x,0,item.z,item.a,0,1,1);
+            if(shop||m.name.equals("Lamp"))fx.lamp(item.x,item.z,item.a,shop?.34f:1.45f,!shop);
         }
         for(Object3d car:game.cars){
             if(car!=p&&!visible(car.x,car.z,3,minimum?49:71))continue;
-            add(shade,car.x,.079f,car.z,car.a,0,car.bike?.46f:1.2f,car.radius*1.35f);
-            add(car.mesh,car.x,.045f,car.z,car.a,0,1,1);
+            parked(car,minimum);
         }
         }
+        if(!game.beach)streetLife(minimum);
+        fx.weather(game.time,minimum);
         if(game.walking()||p.bike)actor(p.x,p.z,p.a,(float)sin(game.stride)*min(1,abs(game.speed))*.57f,p.bike,0);
         Story story=game.story;
         if(!game.beach&&!game.old&&visible(-51.7f,33,2,45))add(game.meshes.get("Kiosk"),-51.7f,0,33,0,0,1,1);
         for(int i=0;i<story.count;i++){
             float x=story.px[i],z=story.pz[i];
             if(!visible(x,z,1,minimum?25:40))continue;
+            if(story.recover[i]>0){
+                if(!story.fatal[i]||story.recover[i]>24){
+                    cloth=wardrobe[i];add(game.meshes.get("Fallen"),x,.06f,z,story.angle[i],0,1,1);cloth=0xffffff;
+                }
+                continue;
+            }
+            if(!game.beach&&hypot(x-cx,z-cz)>(minimum?13:22)){
+                cloth=wardrobe[i];add(game.meshes.get("WalkerFar"),x,.05f,z,story.angle[i],0,1,1);cloth=0xffffff;
+                continue;
+            }
             int role=story.activity(i),style=game.beach?Story.OUTFIT[i]:-1;
-            float swing=role==Story.RUN?(float)sin(game.time*11+i)*.68f:role==Story.WALK?(float)sin(game.time*6+i)*.45f:0;
+            float swing=role==Story.RUN?(float)sin(game.time*11*story.pace[i]+i)*.68f:role==Story.WALK?(float)sin(game.time*6*story.pace[i]+i)*.45f:0;
             actor(x,z,story.angle[i],swing,false,style>=0?5+style:1+i%3,i);
         }
         if(story.wanted>0&&visible(story.policeX,story.policeZ,1,38))

@@ -41,8 +41,8 @@ final class Game {
     static final float[] TX={-58,18,60,-26}, TZ={36,59,23,-59};
     static final String[] NAMES={"Phố ven hồ","Phố sách","Cầu Thê Húc","Tháp Rùa"};
     int score;
-    float speed,orbit,tilt,time,stride,messageTime,steer,throttle;
-    boolean brake,looking,paused,beach,old;
+    float dusk,speed,orbit,tilt,time,stride,messageTime,steer,throttle;
+    boolean night,brake,looking,paused,beach,old;
     final Quarter quarter;
     float savedX,savedZ,savedA;
     void travel(){
@@ -112,11 +112,11 @@ final class Game {
     void findCar(){
         nearest=null;
         if(beach)return;
-        float best=4.45f*4.45f;
-        if(old){if(quarter.vehicle.distance2(active.x,active.z)<best)nearest=quarter.vehicle;return;}
+        float best=7*7;
+        if(old){if(quarter.vehicle.distance2(active.x,active.z)<best&&accessible(quarter.vehicle))nearest=quarter.vehicle;return;}
         for(Object3d car:cars){
             float d=car.distance2(active.x,active.z);
-            if(d<best){nearest=car;best=d;}
+            if(d<best&&accessible(car)){nearest=car;best=d;}
         }
     }
     boolean wall(float x,float z,float r,boolean camera){
@@ -129,6 +129,7 @@ final class Game {
     boolean blocked(float x,float z,Object3d who){
         if(wall(x,z,who.radius,false))return true;
         if(beach)return false;
+        if(story.market.occupied(story,x,z,who.radius))return true;
         if(old)return who!=quarter.vehicle&&quarter.vehicle.distance2(x,z)<pow(who.radius+quarter.vehicle.radius,2);
         for(Object3d c:cars){
             float d=who.radius+c.radius;
@@ -136,14 +137,37 @@ final class Game {
         }
         return false;
     }
+    boolean accessible(Object3d car){
+        for(int k=1;k<8;k++){
+            float t=k*.125f;
+            if(wall(hero.x+(car.x-hero.x)*t,hero.z+(car.z-hero.z)*t,.16f,false))return false;
+        }
+        return true;
+    }
+    // Gọi xe đang đỗ đến khoảng trống trước mặt, không sinh thêm đối tượng.
+    void summon(){
+        Object3d ride=old?quarter.vehicle:null;
+        if(!old)for(Object3d c:cars)if(c.bike&&(ride==null||c.distance2(hero.x,hero.z)<ride.distance2(hero.x,hero.z)))ride=c;
+        if(ride!=null)for(int i=0;i<16;i++){
+            float a=hero.a+orbit+i*.392699f;
+            float x=hero.x+3*(float)sin(a),z=hero.z+3*(float)cos(a);
+            if(blocked(x,z,ride))continue;
+            boolean occupied=false;
+            for(int j=0;j<story.count;j++)if(hypot(x-story.px[j],z-story.pz[j])<ride.radius+.4)occupied=true;
+            if(occupied)continue;
+            ride.x=x;ride.z=z;ride.a=hero.a+orbit;findCar();
+            hint("Xe đã tới • Chạm LÊN XE",3);return;
+        }
+        hint("Ra đường rộng để gọi xe",2);
+    }
     void use(){
         if(paused||story.panel!=Story.CLOSED)return;
         if(beach){travel();return;}
         if(walking()){
             findCar();
-            if(nearest==null){hint("Đến gần một xe đang đỗ",2);return;}
+            if(nearest==null){summon();return;}
             active=nearest;
-            hint("Kéo lên để ga  •  Kéo xuống để lùi",3);
+            hint("Lái bên trái  •  Giữ GA để đi",3);
         }else{
             if(abs(speed)>1){hint("Phanh dừng xe trước khi xuống",2);return;}
             for(int k=0;k<8;k++){
@@ -158,19 +182,28 @@ final class Game {
             if(!walking()){hint("Hãy đỗ ở chỗ rộng hơn",2);return;}
             messageTime=0;
         }
-        speed=orbit=0;findCar();
+        speed=orbit=0;clearInput();findCar();
     }
     static float clamp(float n,float lo,float hi){return min(hi,max(lo,n));}
     void step(float dt){
         if(paused||story.panel!=Story.CLOSED)return;
         time+=dt;messageTime-=dt;
+        dusk+=clamp((night?1:0)-dusk,-dt*.52f,dt*.52f);
         float t=1-(float)exp(-dt*7);
         cameraZoom+=((cameraMode==0?1:cameraMode==1?.72f:1.36f)-cameraZoom)*t;
         cameraLift+=((cameraMode==0?0:cameraMode==1?-.37f:2.9f)-cameraLift)*t;
         Object3d p=active;
+        float startX=p.x,startZ=p.z;
         if(walking()){
-            speed=throttle*(beach&&hero.z>8?(brake?4.6f:2.8f):brake?(story.boost>0?10:7):4.1f);
-            p.a+=steer*dt*2.65f;
+            // Cần trái theo hướng máy quay. Giữ nguyên phương nhìn khi đi ngang.
+            float magnitude=min(1,(float)hypot(steer,throttle));
+            if(magnitude>.08f){
+                float delta=orbit+(float)atan2(steer,throttle);
+                float turn=(float)atan2(sin(delta),cos(delta))*(1-(float)exp(-22*dt));
+                p.a+=turn;orbit-=turn;
+            }else magnitude=0;
+            speed=magnitude*(beach&&hero.z>8?(brake?4.6f:2.8f):brake?(story.boost>0?10:7):4.1f);
+
         }else{
             float top=23,turnRate=1.86f,power=9;
             if(p.bike){
@@ -186,15 +219,18 @@ final class Game {
             filteredSteer+=(steer-filteredSteer)*(1-(float)exp(-12*dt));
             p.a+=filteredSteer*clamp(speed/3,-1,1)*dt*turnRate;
         }
-        if(!looking && abs(speed)>.5f)orbit*=max(0,1-4*dt);
+        if(!walking()&&!looking&&abs(speed)>.5f)orbit=(float)atan2(sin(orbit),cos(orbit))*max(0,1-4*dt);
         float x=p.x+(float)sin(p.a)*dt*speed,z=p.z+(float)cos(p.a)*dt*speed;
         if(!blocked(x,z,p)){p.x=x;p.z=z;}
+        else if(walking()&&abs(x-p.x)>.00001f&&!blocked(x,p.z,p))p.x=x;
+        else if(walking()&&abs(z-p.z)>.00001f&&!blocked(p.x,z,p))p.z=z;
         else{
             if(!walking()&&abs(speed)>2)hint("Bị chặn • Lùi lại rồi đổi hướng",2);
             speed=0;
         }
         stride+=abs(speed)*dt*2.95f;
         if(walking())findCar();
+        if(!walking())story.impact(startX,startZ);
         story.tick(dt);
     }
 }

@@ -1,4 +1,4 @@
-# Phố Hồ 0.7 · Phố cổ
+# Phố Hồ 0.8 · Phố cổ
 
 ## Cách vào
 
@@ -14,7 +14,7 @@ Trong APK, chạm bản đồ tròn ở góc trên trái để mở bản đồ 
 
 Nguồn là [trích đoạn API OpenStreetMap](https://api.openstreetmap.org/api/0.6/map?bbox=105.846,21.032,105.855,21.041) tại khu vực Hoàn Kiếm. Tâm 105,8505° Đông và 21,0365° Bắc được đặt tại x = 1024 m và z = 0. Tọa độ dùng phép chiếu cục bộ gần đúng. Phạm vi cắt mạng đường rộng 930 m, dài 990 m. Có 1.148 đoạn, tổng chiều dài xấp xỉ 26,47 km tính cả các đoạn đường song song. Có 117 tên phân biệt, 28 tên bắt đầu bằng Ngõ hoặc Ngách. 6.833 mã công trình cho ra 6.840 khối sau khi cắt hành lang đường. Một số lối đi không có tên.
 
-Phần này chỉ giữ mạng liên thông với Hàng Đào. Mặt bằng đã đơn giản hóa, bề rộng được ước lượng nếu thiếu dữ liệu. Thiếu số tầng thì chọn theo hạt giống cố định từ mã công trình. Có đường trên cao được chiếu xuống mặt phẳng. Mặt tiền, cửa hàng, mái hiên, vị trí cây, cột điện, xe và người là minh họa. Một số bức tường trống. Xe máy chạy nền không có va chạm vật lý. Va chạm người chơi dựa trên khoảng cách đến tim đường. Không mô phỏng luật một chiều, đèn tín hiệu hoặc nội thất. Khu hồ phục vụ cốt truyện là cảnh cách điệu, Bãi Hạ là bãi biển hư cấu. Các khu có nút chuyển riêng.
+Phần này chỉ giữ mạng liên thông với Hàng Đào. Mặt bằng đã đơn giản hóa, bề rộng được ước lượng nếu thiếu dữ liệu. Thiếu số tầng thì chọn theo hạt giống cố định từ mã công trình. Có đường trên cao được chiếu xuống mặt phẳng. Mặt tiền, cửa hàng, mái hiên, vị trí cây, cột điện, xe và người là minh họa. Một số bức tường trống. Xe máy và ô tô chạy nền có giảm tốc, chưa có va chạm vật lý đầy đủ. Va chạm người chơi dựa trên khoảng cách đến tim đường. Không mô phỏng luật một chiều, đèn tín hiệu hoặc nội thất. Khu hồ phục vụ cốt truyện là cảnh cách điệu, Bãi Hạ là bãi biển hư cấu. Các khu có nút chuyển riêng.
 
 ## Tái tạo dữ liệu
 
