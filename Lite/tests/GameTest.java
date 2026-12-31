@@ -77,6 +77,32 @@ public final class GameTest {
         check(s.chapter==0&&!s.racing&&s.cash==pay+45,"replay");
         System.out.println("Story "+ending+" / garage, shop, chase and timer PASS");
     }
+    static boolean drawn(Frame f,String prefix){
+        for(int i=0;i<f.count;i++)if(f.meshes[i].name.startsWith(prefix))return true;
+        return false;
+    }
+    static void landmarks(Game g,Frame f){
+        float x=g.hero.x,z=g.hero.z;
+        g.weather();run(g,90);check(g.dusk==1&&g.daylight==0,"rain");
+        g.weather();run(g,90);check(g.dusk==0&&g.daylight==0,"sunset");
+        g.weather();run(g,90);check(g.daylight==1,"day");
+        g.story.racing=true;
+        g.visitView();run(g,2);f.build(16f/9,true);
+        check(g.vista&&drawn(f,"Turtle")&&drawn(f,"Branch"),"lake, low detail");
+        check(!g.blocked(g.hero.x,g.hero.z,g.hero),"lake footpath");
+        g.leaveView(false);
+        check(!g.vista&&g.hero.x==x&&g.hero.z==z,"restore position");
+        g.story.racing=false;
+        g.quarter.travel();
+        int stage=g.quarter.stage;
+        g.visitView();run(g,24);f.build(16f/9,false);
+        check(g.old&&g.vista&&drawn(f,"Table")&&drawn(f,"Beer"),"Ta Hien cafes");
+        x=g.hero.x;z=g.hero.z;
+        g.leaveView(true);
+        check(g.quarter.stage==stage&&!g.vista&&g.hero.x==x&&g.hero.z==z&&!g.blocked(x,z,g.hero),"stay at cafe");
+        g.reset();
+        System.out.println("Sky cycle and landmark views PASS");
+    }
     static void streets(Game g,Frame frame){
         Story s=g.story;
         check(s.market.end>Market.FIRST,"staffed lake counters");
@@ -155,6 +181,7 @@ public final class GameTest {
             game=new Game(data);
         }
         Frame f=new Frame(game);
+        landmarks(game,f);
         streets(game,f);
         check(game.cars.length==19 && game.nearest.mesh.name.equals("Car0"),"initial state");
         check(game.wall(0,0,1,false)&&game.wall(90,90,1,false)&&!game.wall(-60,0,1,false),"bounds");

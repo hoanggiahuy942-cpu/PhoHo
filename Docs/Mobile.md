@@ -1,4 +1,4 @@
-# Phố Hồ 0.8 trên Android 11 trở lên
+# Phố Hồ 0.9 trên Android 11 trở lên
 
 Bản APK dùng Java, GLSurfaceView và OpenGL ES 2.0. Chỉ cần điện thoại để tải bản thử hoặc chạy lại workflow **Android APK** trên GitHub. Dự án Unity URP dùng chung một phần tài nguyên nhưng có trình kết xuất riêng.
 
@@ -7,23 +7,26 @@ Bản APK dùng Java, GLSurfaceView và OpenGL ES 2.0. Chỉ cần điện tho�
 1. Ở bờ hồ, kéo cần trái theo hướng camera để đi. Vuốt vùng trống để quay. Chạm **Lên xe** khi thấy tên xe. Phạm vi nhận xe là 7 m và đường tới xe phải thông. **Gọi xe** tìm khoảng trống cách bạn 3 m và dùng lại xe đỗ. Chạm **Lên xe** lần nữa khi xe đến.
 2. Giữ **GA**, rê ở thanh trái hoặc giữ mũi tên để rẽ. Nhả ga để trôi, giữ **PHANH** để dừng, giữ **LÙI** để lùi. Phanh ưu tiên cao nhất. Để xuống xe, giảm tốc xuống tối đa 1 m/s rồi chọn **XUỐNG**. Khi đi bộ, nút **CHẠY** dùng đồng thời với cần trái.
 3. Chọn **Phố cổ**, chạm bản đồ để ghim đường. Đến chấm cam cạnh quầy có đèn lồng và dừng lại. Chọn **Mua hàng**. Giá và món theo biển hiệu. Bánh mì của nhiệm vụ vẫn mua ở quầy cô Hạnh trong khu hồ.
-4. Chạm biểu tượng trăng dưới máy ảnh để thử đêm mưa, chạm mặt trời để về buổi chiều. Đèn xe đang hoạt động bật sau khoảng 0,7 giây. Đèn hậu sáng rõ hơn khi phanh.
+4. Chạm biểu tượng dưới máy ảnh để chuyển từ ban ngày sang đêm mưa, sang chiều vàng rồi về ban ngày. Đèn xe đang hoạt động bật sau khoảng 0,7 giây. Đèn hậu sáng rõ hơn khi phanh.
 5. Khi người chơi lái xe, va vào người đi bộ từ 2,5 m/s làm họ ngã trong 4 giây. Từ 9 m/s, game tính là tai nạn chết người, kích hoạt truy đuổi, hiển thị người nằm trong 8 giây và tạm ngắt hội thoại 32 giây. Sau đó vị trí NPC được dùng lại để không khóa nhiệm vụ. Không có máu hay mô phỏng ragdoll. Thân quầy chặn xe. Xe chạy nền giảm tốc trước người chơi, chưa mô phỏng tai nạn với mọi NPC.
-6. Nếu máy nóng, chuyển **Đồ họa** sang **Cân bằng**. Mục tiêu 60 FPS tương ứng 16,67 ms/khung. Đọc chỉ số trong game khi chạy cùng một lộ trình vài phút ở cả hai thời điểm. Cần đo trên điện thoại thật để tính cả nhiệt, pin và thời gian hiển thị.
+6. Nếu máy nóng, chuyển **Đồ họa** sang **Cân bằng**. Mục tiêu 60 FPS tương ứng 16,67 ms/khung. Đọc chỉ số trong game khi chạy cùng một lộ trình vài phút ở cả ba thời điểm. Cần đo trên điện thoại thật để tính cả nhiệt, pin và thời gian hiển thị.
+
+Xem [góc Tháp Rùa và Tạ Hiện](Hanoi.md) cùng [thông số tài nguyên, chất liệu, ảnh môi trường và số lệnh vẽ](Assets09.md).
 
 ## Chỉnh đồ họa trong Lite
 
 | Tệp | Thông số | Tác dụng |
 | --- | --- | --- |
+| sky.frag | #E3E6E0 đến #649AC1 | Bầu trời mặc định ban ngày. Sương chuyển sang #D0DBDE. |
 | sky.frag | #FF8F5B, #E24E87, #3C358A, #0B225C | Chân trời cam qua hồng, tím tới xanh. Ban đêm chuyển từ #362A59 sang #06091F. |
-| street.frag | ACES fitted, phơi sáng 1,15, tương phản 1,055, bão hòa 1,09 | Đường cong xấp xỉ trên màu đỉnh. Sương có hệ số 3,7 theo bình phương khoảng cách chuẩn hóa, bắt đầu sau 7 m. |
+| street.frag | ACES fitted, phơi sáng 1,15, tương phản 1,055, bão hòa 0,94 | Đường cong xấp xỉ trên màu đỉnh. Ban ngày pha 81% màu trung tính. Sương có hệ số 1,56 ban ngày và 3,7 vào chiều tối theo bình phương khoảng cách chuẩn hóa, bắt đầu sau 7 m. |
 | surfaces.py | RGBA 128² lặp mỗi 7,52 m, độ nhám 0,09–0,87 | RG là pháp tuyến, B là độ nhám, A là hạt nhựa. Ban đêm trừ 0,24, chặn dưới ở 0,085. Vũng nước dưới ngưỡng 0,68. |
 | street.vert, street.frag | metallic 0,63, độ nhám lớp phủ 0,14 | Pháp tuyến lượng tử hóa theo 16 góc và 7 độ cao. Phản chiếu Fresnel từ cubemap RGB 6 × 64². Đốm nắng có hệ số 1,28. |
 | Effects.java | đèn đường #FFB461, biển #FF6345, cụm đèn 0,22–0,80 | Cường độ cộng màu tương đối. Đèn pha #FFE2AC ở 0,82. Đèn phanh #FF210A ở 0,97. |
 | lights.vert, lights.frag | tối đa 192 tứ giác, 24 hoặc 60 hạt | Giả lập bloom chọn lọc bằng quầng sáng cộng màu, kiểm tra chiều sâu. Vệt dưới xe là tứ giác nằm trên đường. |
 | Game.java | hệ số chuyển 0,52/giây | Chuyển cảnh khoảng 1,92 giây. Đèn pha bật khi mức tối vượt 0,36. |
 
-Chỉnh màu trời ở cả sky.frag và street.frag để đường chân trời liền mạch. Đổi hướng nắng cần sửa vector tương ứng ở hai shader, street.vert và surfaces.py. Khi build, bake.py tạo texture vào Lite/out/assets. Hình phản chiếu là môi trường minh họa tĩnh, không thể hiện từng tòa nhà hoặc xe đang di chuyển. Màu đèn động được vẽ thêm trong Effects. Không dùng ray tracing, bóng thời gian thực hay chuỗi làm mờ toàn màn hình.
+Chỉnh màu trời ở cả sky.frag và street.frag để đường chân trời liền mạch. Đổi hướng nắng cần sửa vector tương ứng ở hai shader, và street.vert. Khi build, bake.py tạo texture vào Lite/out/assets. Hình phản chiếu trên xe là môi trường minh họa tĩnh, không thể hiện từng tòa nhà hoặc xe đang di chuyển. Màu đèn động được vẽ thêm trong Effects. Không dùng ray tracing, bóng thời gian thực hay chuỗi làm mờ toàn màn hình.
 
 ## Chi phí mô phỏng
 

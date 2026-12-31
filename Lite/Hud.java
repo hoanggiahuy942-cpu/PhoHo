@@ -180,13 +180,22 @@ final class Hud extends View implements Runnable {
             }
             return true;
         }
-        if(game.old&&x<138&&y<140){story.panel=Story.MAP;clear();invalidate();}
+        if(game.vista){
+            if(y>h-73&&x<180){game.leaveView(false);clear();}
+            else if(y>h-73&&x>w-180){game.leaveView(true);clear();}
+            else if(look<0){look=id;lookX=x;lookY=y;game.looking=true;}
+            return true;
+        }
+        if(!game.beach&&game.walking()&&story.wanted<=0&&!story.timed()&&story.delivery<0&&x>w-202&&x<w-77&&y>=143&&y<=182){
+            clear();game.visitView();
+        }
+        else if(game.old&&x<138&&y<140){story.panel=Story.MAP;clear();invalidate();}
         else if(!game.beach&&!game.old&&x>w-402&&x<=w-307&&y>15&&y<76){game.quarter.travel();clear();save();invalidate();}
         else if(x>w-307&&x<w-207&&y>15&&y<76){game.travel();clear();save();invalidate();}
         else if(x>w-85&&y<83)pause(true);
         else if(x>w-76&&y>=83&&y<139)game.nextCamera();
         else if(x>w-74&&y>=139&&y<188){
-            game.night=!game.night;game.hint(game.night?"Đêm mưa":"Chiều vàng",1.6f);
+            game.weather();
         }
         else if(x<350&&y<115){story.journal();clear();invalidate();}
         else if(x>w-175&&y>h-184&&y<h-123&&(story.nearby()>=0||story.wanted>0)){
@@ -279,7 +288,7 @@ final class Hud extends View implements Runnable {
         chevron(c,219,95,3,MINT);
         if(!home)left(c,"↺   Về điểm đầu",7,144,14,WHITE);
         c.restore();
-        right(c,"PHỐ HỒ    /    0.8",w-26,h-20,10,0xdffff9e9);
+        right(c,"PHỐ HỒ    /    0.9",w-26,h-20,10,0xdffff9e9);
     }
     float mapScale(){return min(w*.55f/930,(h-42)/990);}
     void network(Canvas c,float ox,float oy,float r,boolean full){
@@ -503,6 +512,14 @@ final class Hud extends View implements Runnable {
         if(home||game.paused){menu(c);c.restore();return;}
         if(story.panel==Story.MAP){atlas(c);c.restore();return;}
         if(story.panel!=0){dialogue(c);c.restore();return;}
+        if(game.vista){
+            plate(c,19,h-61,122,39,19,0xb2131d29);
+            center(c,"QUAY LẠI",80,h-41,12,WHITE);
+            plate(c,w-151,h-61,130,39,19,0xd7131d29);
+            center(c,"ĐI BỘ Ở ĐÂY",w-86,h-41,12,MINT);
+            if(game.old)center(c,"© OpenStreetMap contributors",w*.5f,h-22,10,WHITE);
+            c.restore();return;
+        }
         Game.Object3d p=game.active;
         int dist=(int)ceil(sqrt(p.distance2(story.targetX(),story.targetZ())));
         int timer=(int)ceil(story.wanted>0?story.wanted:story.delivery>=0?story.jobTime:story.timed()?story.deadline:story.boost);
@@ -542,9 +559,13 @@ final class Hud extends View implements Runnable {
         dot(c,w-44,44,22,0xbe101b29);
         ring(c,w-44,44,21,1,0x72ffffff,0,360);
         plate(c,w-51,36,5,16,1.5f,WHITE);plate(c,w-42,36,5,16,1.5f,WHITE);
+        if(!game.beach&&game.walking()&&story.wanted<=0&&!story.timed()&&story.delivery<0){
+            plate(c,w-192,144,107,34,17,0xcd101b29);
+            center(c,game.old?"TẠ HIỆN":"THÁP RÙA",w-138,161,12,GOLD);
+        }
         dot(c,w-44,160,21,0xcd101b29);
         dot(c,w-44,160,game.night?7:10,GOLD);
-        if(game.night)ring(c,w-44,160,12,2,GOLD,0,360);
+        if(!game.morning)ring(c,w-44,160,12,2,GOLD,0,360);
         else dot(c,w-40,156,9,INK);
         dot(c,w-44,108,21,0xbe101b29);
         plate(c,w-55,102,22,14,3,WHITE);

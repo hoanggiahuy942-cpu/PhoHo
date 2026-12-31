@@ -30,7 +30,7 @@ final class Effects {
         float u=(float)sin(a),v=(float)cos(a);
         float high=pole?5.43f:2.98f;
         int color=pole?0xffb461:0xff6345;
-        float e=.22f+.58f*f.dusk;
+        float e=(.145f+.58f*f.dusk)*(1-f.day);
         quad(x+u*reach,high,z+v*reach,pole?1.66f:2.54f,pole?1.66f:.74f,color,e,false);
         quad(x+u*3.7f,.041f,z+v*3.7f,1.32f,3.97f,color,e*.31f,true);
     }
@@ -38,7 +38,7 @@ final class Effects {
         float u=(float)sin(a),v=(float)cos(a),side=bike?0:mini?.56f:.62f;
         float front=bike?.62f:mini?1.72f:2.45f,back=bike?.96f:front;
         float y=bike?.73f:.94f;
-        float red=braking?.97f:lights?.48f:.045f;
+        float red=braking?.97f-.71f*f.day:lights?.48f:.045f;
         for(int sign=-1;sign<=1;sign+=2){
             float dx=x+side*v*sign,dz=z-side*u*sign;
             quad(dx-u*back,y,dz-v*back,.62f,.47f,0xff210a,red,false);
@@ -50,6 +50,7 @@ final class Effects {
     }
     void weather(float t,boolean low){
         // Hạt theo chuỗi cố định: không tạo Random hay cấp phát từng hạt.
+        if(f.day>.7f)return;
         boolean rain=f.dusk>.5f;
         int n=low?24:60;
         for(int i=0;i<n;i++){

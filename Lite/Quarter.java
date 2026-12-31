@@ -11,6 +11,9 @@ final class Quarter {
     static final float[] GZ={-268.11f,-284.99f,-197.93f,-67.52f,-130.36f};
     static final String[] TITLES={"Hàng Bạc","Tạ Hiện","Ngã tư bia","Hàng Buồm","Hàng Ngang"};
     static final int N=26;
+    static boolean tavern(float x,float z){
+        return z>=-284&&z<=-198&&abs(x-(1192+.135*(z+226)))<6.9;
+    }
     static int col(float x){return max(0,min(N-1,(int)floor((x-1024)/48)+13));}
     static int row(float z){return max(0,min(N-1,(int)floor(z/48)+13));}
     static final class Prop {

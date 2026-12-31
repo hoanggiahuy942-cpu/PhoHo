@@ -1,7 +1,7 @@
 precision highp float;
 varying highp vec3 ray;
 uniform float clock;
-uniform float dusk;
+uniform float day,dusk;
 void main(){
     vec3 d=normalize(ray);
     float r=distance(d,normalize(vec3(-.216,.129,.968)));
@@ -16,5 +16,7 @@ void main(){
     sky+=mix(vec3(.32,.207,.1),vec3(.068,.056,.082),dusk)*smoothstep(.45,2.,cloud)*smoothstep(.04,.18,d.y);
     sky+=vec3(1.,.57,.21)*exp(-6.2*r)*.94*(1.-dusk);
     sky=mix(sky,vec3(1.,.985,.801),(1.-smoothstep(.046,.049,r))*(1.-dusk));
-    gl_FragColor=vec4(sky,1.);
+    vec3 light=mix(vec3(.89,.90,.88),vec3(.392,.605,.757),smoothstep(-.05,.65,d.y));
+    light+=.117*smoothstep(.42,1.93,cloud)*smoothstep(.05,.26,d.y);
+    gl_FragColor=vec4(mix(sky,light,day),1.);
 }

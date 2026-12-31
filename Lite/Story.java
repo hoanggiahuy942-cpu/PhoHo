@@ -398,7 +398,11 @@ final class Story {
         boost=max(0,boost-dt);cooldown=max(0,cooldown-dt);
         if(wanted>0)pursuit(dt);
         reaction=max(0,reaction-dt);reach=max(0,reach-dt);
-        if(g.old){g.quarter.tick(dt);return;}
+        if(g.old){
+            if(g.vista)g.quarter.traffic(dt);
+            else g.quarter.tick(dt);
+            return;
+        }
         if(g.beach){
             if(beachTask==1&&g.active.distance2(12,11)<3){
                 beachTask=2;revision++;g.hint("Đã nhặt bóng • Quay lại gặp Bảo",3);
@@ -406,6 +410,7 @@ final class Story {
             return;
         }
         g.quarter.lake(dt);
+        if(g.vista)return;
         if(delivery>=0){
             jobTime-=dt;
             if(jobTime<=0){delivery=-1;revision++;g.hint("Đơn quá giờ • Thử lại với người đi đường",3);}

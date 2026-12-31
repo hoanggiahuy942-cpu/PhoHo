@@ -5,6 +5,7 @@ tools=${TOOLS:-${ANDROID_HOME}/build-tools/35.0.0}
 platform=${PLATFORM:-${ANDROID_HOME}/platforms/android-35/android.jar}
 mkdir -p out/classes out/assets
 python3 bake.py
+cp ../Art/Materials/{pavers.jpg,road.jpg,plaster.jpg,signs.jpg,foliage.webp,street.rgb} out/assets/
 cp lights.vert lights.frag street.vert street.frag sky.vert sky.frag ../Assets/Resources/cover.png out/assets/
 if [[ -n "${ECJ:-}" ]]; then
   java -jar "$ECJ" -8 -proc:none -encoding UTF-8 -bootclasspath "$platform" -d out/classes *.java

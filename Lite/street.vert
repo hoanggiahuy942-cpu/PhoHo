@@ -21,8 +21,13 @@ void main(){
         p.xz*=turn.zw;
     }
     if(limb<-.5 && turn.z<.9 && p.y>1.)p.y=2.45+(p.y-3.2)*.32;
-    p.x-=style.w*p.y;
+    if(style.w<1.5)p.x-=style.w*p.y;
     world=model.xyz+vec3(p.x*turn.y+p.z*turn.x,p.y,p.z*turn.y-p.x*turn.x);
+    // Phản chiếu tháp trên mặt phẳng hồ, quy về vị trí mặt nước để kiểm tra độ sâu.
+    if(style.w>1.5){
+        world.y=.26-world.y;
+        world=eye+(world-eye)*((eye.y-.157)/max(.01,eye.y-world.y));
+    }
     vec3 v=world-eye;
     float front=dot(v.xz,basis.xy);
     float depth=front*basis.w-v.y*basis.z;
@@ -35,7 +40,8 @@ void main(){
     opacity=1.;
     if(abs(material-60.)<.1)opacity=max(0.,.93-length(pos.xz*model.w));
     surface=vec4(0.);
-    if(material>239.){
+    if(style.w>1.5){surface.w=-9.;if(material==45.)color=vec3(.21,.35,.12);}
+    else if(material>239.){
         float power=material>250.?1.:material<241.5?.14+style.x*1.25+style.y*.34:.12+style.y*1.24;
         color*=.42+power;
         surface.w=2.+power;
@@ -56,5 +62,11 @@ void main(){
             color+=vec3(.57,.17,.108)*rim*edge*edge;
         }
     }else if(material==85.)surface.w=-1.;
-    else if(material==40.)color*=style.rgb;
+    else if(material==40.){color*=style.rgb;surface.w=-6.;}
+    else if(material>=42.&&material<=53.){
+        // 42 tường, 43 đá tháp, 44 vỏ cây, 45 lá, 46 vải, 47 da,
+        // 48 đường lát đá, 49 ảnh phản chiếu, 50 gạch hè, 51 cỏ, 52 biển hiệu, 53 vách nhà phía xa.
+        surface.w=40.-material;
+        if(material==45.||material==52.)surface.xy=tint.rg;
+    }
 }

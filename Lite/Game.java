@@ -42,6 +42,15 @@ final class Game {
     static final String[] NAMES={"Phố ven hồ","Phố sách","Cầu Thê Húc","Tháp Rùa"};
     int score;
     float dusk,speed,orbit,tilt,time,stride,messageTime,steer,throttle;
+    // Ban ngày → mưa đêm → hoàng hôn → ban ngày.
+    boolean morning=true;
+    float daylight=1;
+    void weather(){
+        if(morning){morning=false;night=true;}
+        else if(night)night=false;
+        else morning=true;
+        hint(morning?"Ban ngày":night?"Đêm mưa":"Chiều vàng",1.6f);
+    }
     boolean night,brake,looking,paused,beach,old;
     final Quarter quarter;
     float savedX,savedZ,savedA;
@@ -58,6 +67,31 @@ final class Game {
         beach=!beach;speed=tilt=0;orbit=beach?.18f:.27f;
         clearInput();story.setPlace();findCar();
         hint(beach?"Bãi Hạ • Gặp Bảo ở đầu bãi":"Đã về Hà Nội",3);
+    }
+    boolean vista;
+    float backX,backZ,backA,backOrbit,backTilt;
+    // Điểm ngắm nằm trực tiếp trên đường đi bộ. Không thay mốc nhiệm vụ khi xem.
+    void visitView(){
+        if(!walking()||beach||story.wanted>0||story.timed()||story.delivery>=0||vista){
+            hint("Đi bộ tự do để ngắm cảnh",2);return;
+        }
+        backX=hero.x;backZ=hero.z;backA=hero.a;backOrbit=orbit;backTilt=tilt;
+        hero.x=old?1188.53f:15;hero.z=old?-244.21f:-48.2f;hero.a=old?-.356f:-.367f;
+        orbit=tilt=speed=messageTime=0;vista=true;
+        refreshView();
+    }
+    void leaveView(boolean stay){
+        if(!stay){
+            hero.x=backX;hero.z=backZ;hero.a=backA;orbit=backOrbit;tilt=backTilt;
+        }else tilt=0;
+        vista=false;
+        refreshView();
+    }
+    private void refreshView(){
+        clearInput();
+        if(old){quarter.lastX=-500;quarter.track();}
+        story.market.refresh(story,true);
+        story.placeWalkers();findCar();
     }
     int cameraMode;
     float cameraZoom=1,cameraLift,filteredSteer;
@@ -100,7 +134,7 @@ final class Game {
     }
     void reset(){
         for(Object3d c:cars)c.reset();
-        hero.reset(); old=beach=false;active=hero; paused=false; score=0;
+        hero.reset(); vista=old=beach=false;active=hero; paused=false; score=0;
         if(story!=null){story.close(); story.setPlace(); story.delivery=-1; story.wanted=0;story.cooldown=10; if(story.timed())story.chapter=2; story.revision++;}
         speed=tilt=time=stride=0; orbit=.27f;
         clearInput(); findCar(); hint("Chạm NÓI CHUYỆN để gặp Mai",6);
@@ -188,6 +222,7 @@ final class Game {
     void step(float dt){
         if(paused||story.panel!=Story.CLOSED)return;
         time+=dt;messageTime-=dt;
+        daylight+=clamp((morning&&!night?1:0)-daylight,-dt*.52f,dt*.52f);
         dusk+=clamp((night?1:0)-dusk,-dt*.52f,dt*.52f);
         float t=1-(float)exp(-dt*7);
         cameraZoom+=((cameraMode==0?1:cameraMode==1?.72f:1.36f)-cameraZoom)*t;

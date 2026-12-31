@@ -1,7 +1,7 @@
 """Bake the Blender export into small interleaved GLES buffers. No runtime JSON."""
 from pathlib import Path
 from math import sqrt, pi, cos, sin, atan2
-import json, struct
+import json, struct, cast, scenery, motors
 
 root = Path(__file__).resolve().parent
 city = json.loads((root.parent / "Assets/Resources/city.json").read_text(encoding="utf-8"))
@@ -30,11 +30,15 @@ def faces(mesh, far=False):
             if far and (size<.6 or nz<-.65): continue
             if not far and size<.07 and not (abs(a[2]-.25)<.001 and color==0xfff2cd): continue
         if name.startswith("Car") and size<.003: continue
-        if name=='Lake' and size<.028: continue
+        if name=='Lake' and (size<.028 or a[2]<6): continue
+        if name=='Streets' and color in (0x84dacc,0x56c4bd,0x2b939d):continue
         light=.74+.38*max(0,.45*nx+.82*ny-.36*nz)
         rgb=tuple(min(255,round(((color>>s)&255)*light)) for s in (16,8,0))
         mode=0
         if name=='Streets' and color==0x505461:mode=85
+        elif name=='Streets' and color in (0xedd5a8,0xbfb4aa,0xd8c9af):mode=50
+        elif name=='Streets' and color==0x86b765:mode=51
+        elif name.startswith('Shop') and color not in (0xfff2cd,0x315368,0x202739):mode=42
         elif name in ('Hero','Arm') and color in (0xe95727,0x166664):
             mode=40
             rgb=tuple(min(255,round(245*light)) for _ in range(3))
@@ -67,13 +71,20 @@ meshes={}
 def add(name,triangles,scale):
     raw=bytearray()
     for a,b,c,rgb in triangles:
-        for v in (a,b,c):
-            raw.extend(struct.pack("<hhhBBBB",*(round(q*scale) for q in v),*rgb[:3],rgb[3] if len(rgb)>3 else 0))
+        for j,v in enumerate((a,b,c)):
+            value=rgb[j] if isinstance(rgb[0],tuple) else rgb
+            raw.extend(struct.pack("<hhhBBBB",*(round(q*scale) for q in v),*value[:3],value[3] if len(value)>3 else 0))
     assert len(raw)>0 and len(raw)%30==0
     meshes[name]=(scale,raw)
 for mesh in city["meshes"]:
     name=mesh["name"]
-    add(name,faces(mesh),160 if name=='Streets' else 512)
+    if name.startswith('Car'):add(name,motors.car(int(name[-1])),2048)
+    elif name.startswith('Scooter'):add(name,motors.bike(int(name[-1]),faces(mesh)),2048)
+    elif name=='ArmNam':
+        add(name,cast.hero_arm(faces(mesh)),2048)
+        add('ArmFree',cast.hero_arm(faces(mesh),False),2048)
+    elif name=='Nam':add(name,cast.hero(faces(mesh)),2048)
+    else:add(name,faces(mesh),160 if name=='Streets' else 512)
     if name.startswith('Shop'):add(name+'Far',faces(mesh,True),512)
 def kiosk():
     def cube(x,y,z,w,h,d,rgb):
@@ -92,6 +103,10 @@ add('Gate',ring(),512)
 add('Shade',shadow(),512)
 import market
 market.bake(add)
+cast.bake(add)
+for suffix in ('Nam','NPC'):
+    add('RideLeg'+suffix,cast.riding_leg(suffix=='Nam'),2048)
+    add('RideArm'+suffix,cast.riding_arm(suffix=='Nam'),2048)
 # Tùy chọn thay quầy đã chuyển đổi bằng Blender, không đóng gói GLB gốc.
 for k in range(3):
     name='Stand'+str(k)
@@ -107,8 +122,17 @@ with (root.parent/'Assets/Resources/quarter.bytes').open('rb') as q:
     for _ in range(read('i')[0]):
         name=q.read(read('H')[0]).decode()
         scale,count=read('fi')
-        meshes[name]=(scale,q.read(count))
+        meshes[name]=(scale,scenery.retexture(name,q.read(count)))
     district=q.read()
+for k in range(3):
+    add('Tree'+str(k),scenery.tree(k),512)
+    add('Canopy'+str(k),scenery.tree(k,True),512)
+for k in range(12):add('Front'+str(k),scenery.front(k),512)
+for k in range(2):add('Beer'+str(k),scenery.front(k,True),512)
+add('Turtle',scenery.tower(),512)
+add('Banks',scenery.treeline(),256)
+add('Branch',scenery.arching(),512)
+for j in range(3):add('Table'+str(j),scenery.table(j),512)
 with (out/'city.bin').open('wb') as f:
     def write(fmt,*v):f.write(struct.pack('>'+fmt,*v))
     def text(s):

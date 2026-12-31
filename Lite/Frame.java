@@ -8,15 +8,17 @@ import vn.phoho.lite.Game.Object3d;
 final class Frame {
     static final int STRIDE=12;
     final Effects fx=new Effects(this);
-    float dusk;
+    float dusk,day;
+    final Mesh[] dining=new Mesh[3];
+    final Mesh[] treeLOD=new Mesh[3];
     final Mesh[] stands=new Mesh[3],locals=new Mesh[4];
-    private static final int[] COLORS={0x22bc90,0x4a96f1,0xf55582,0xf5bd34,0xa685fa,0xe45c2e,0x2acea9,0xf6eacf};
+    private static final int[] COLORS={0x347676,0x415775,0xb67571,0xc99557,0x6b667e,0xad5144,0x29353c,0xebddcd};
     final int[] wardrobe=new int[Market.END];
     int cloth=0xffffff;
     final Mesh[] meshes=new Mesh[896];
     final float[] transforms=new float[meshes.length*STRIDE];
     int count,triangles;
-    float cx,cy,cz,s,c,down,horizontal,aspect;
+    float cx,cy,cz,s,c,down,horizontal,aspect,focal;
     private final Game game;
     private final Mesh leg,gate,shade,namLeg;
     private final Mesh[] shirts=new Mesh[9],sleeves=new Mesh[9];
@@ -33,6 +35,8 @@ final class Frame {
             sleeves[i]=game.meshes.get(i==0?"ArmNam":"Arm");
         }
         for(int i=0;i<4;i++)locals[i]=game.meshes.get("Resident"+i);
+        for(int i=0;i<3;i++)dining[i]=game.meshes.get("Table"+i);
+        for(int i=0;i<3;i++)treeLOD[i]=game.meshes.get("Canopy"+i);
         for(int i=0;i<3;i++)stands[i]=game.meshes.get("Stand"+i);
         java.util.Random rng=new java.util.Random(980);
         for(int i=0;i<wardrobe.length;i++)wardrobe[i]=COLORS[rng.nextInt(COLORS.length)];
@@ -65,17 +69,23 @@ final class Frame {
         int role=id<0?-1:st.activity(id);
         float phase=game.time*3.2f+id;
         boolean wet=game.beach&&z>8;
-        float y=game.beach?(wet?.18f-min(1.19f,(z-8)*.63f)+.055f*(float)sin(phase):.208f):bike?.14f:.055f;
+        float y=game.beach?(wet?.18f-min(1.19f,(z-8)*.63f)+.055f*(float)sin(phase):.208f):bike?.098f:.055f;
         boolean startled=st.reaction>0&&id==st.victim&&id>=0;
         if(startled){a=(float)atan2(x-game.active.x,z-game.active.z);y+=.14f*abs((float)sin(st.reaction*5));}
         if(role==Story.BALL)y+=.28f*max(0,(float)cos(game.time*3+id*PI));
         if(!bike&&!wet)add(shade,x,game.beach?.226f:.081f,z,0,0,.42f,.42f);
+        if(bike){x-=(float)sin(a)*.174f;z-=(float)cos(a)*.174f;}
         boolean local=color>0&&color<=4;
         int face=bike||color==4?3:role==Story.SELL?2:id&1;
         add(local?locals[face]:shirts[color],x,y,z,a,0,1,1);
         float dx=(float)cos(a),dz=-(float)sin(a);
         for(int i=-1;i<=1;i+=2){
-            float arm=bike?-1.24f:-i*swing;
+            if(bike){
+                add(game.meshes.get(color==0?"RideLegNam":"RideLegNPC"),x+i*.216f*dx,y+.84f,z+i*.216f*dz,a,0,1,1);
+                add(game.meshes.get(color==0?"RideArmNam":"RideArmNPC"),x+i*.225f*dx,y+1.32f,z+i*.225f*dz,a,0,1,1);
+                continue;
+            }
+            float arm=-i*swing;
             if(wet)arm=game.time*4.8f+i*1.57f;
             else if(role==Story.PHONE&&i==1)arm=-2.67f;
             else if(role==Story.PHOTO)arm=-1.64f;
@@ -87,9 +97,9 @@ final class Frame {
             else if(role==Story.SELL)arm=-.67f+i*.23f*(float)sin(phase);
             if(startled)arm=-2.23f+i*.29f;
             if(color==0&&i==1&&st.reach>0)arm=-1.61f*(float)sin(st.reach*PI/.48f);
-            float width=color==0?.239f:color>=5?.217f:.242f;
-            add(color==0?namLeg:color>=5?foot:leg,x+i*.107f*dx,y+.84f,z+i*.107f*dz,a,bike?-.63f:i*swing,1,1);
-            add(sleeves[color],x+i*width*dx,y+1.32f,z+i*width*dz,a,arm,1,1);
+            float width=color==0?.212f:color>=5?.217f:.212f;
+            add(color==0?namLeg:color>=5?foot:leg,x+i*.093f*dx,y+.84f,z+i*.093f*dz,a,i*swing,1,1);
+            add(color==0&&i<0?game.meshes.get("ArmFree"):sleeves[color],x+i*width*dx,y+1.32f,z+i*width*dz,a,arm,1,1);
         }
         cloth=0xffffff;
         if(id>=0&&!wet&&!startled){
@@ -132,13 +142,21 @@ final class Frame {
             float x=st.px[i],z=st.pz[i],a=st.angle[i];
             if(!visible(x,z,2.6f,low?18:27))continue;
             int k=st.market.type[i];
+            if(game.old&&Quarter.tavern(x,z)){
+                float tx=x+.87f*(float)sin(a),tz=z+.87f*(float)cos(a);
+                add(shade,tx,.075f,tz,a,0,1.49f,.724f);
+                add(dining[hypot(cx-x,cz-z)>(low?11:17)?2:i%2],tx,.051f,tz,a,0,1,1);
+                actor(x-.23f*(float)sin(a),z-.23f*(float)cos(a),a,0,false,1,i);
+                continue;
+            }
+            add(shade,x+(float)sin(a)*.54f,.075f,z+(float)cos(a)*.54f,a,0,1.83f,.929f);
             add(stands[k==3||k==6||k==8?2:k==1||k==5||k==7||k==9?1:0],x,.045f,z,a,0,1,1);
             if(hypot(cx-x,cz-z)>(low?11:17)){
                 cloth=wardrobe[i];add(game.meshes.get("WalkerFar"),x,.05f,z,a,0,1,1);cloth=0xffffff;
             }else actor(x,z,a,0,false,1,i);
             for(int sign=-1;sign<=1;sign+=2){
                 float u=(float)sin(a),v=(float)cos(a);
-                fx.quad(x+u*.78f+sign*.96f*v,2,z+v*.78f-sign*.96f*u,.64f,.73f,0xff470b,.41f+.5f*dusk,false);
+                fx.quad(x+u*.78f+sign*.96f*v,2,z+v*.78f-sign*.96f*u,.64f,.73f,0xff470b,(.31f+.5f*dusk)*(1-day),false);
             }
         }
     }
@@ -159,14 +177,19 @@ final class Frame {
                     if(m.kind<3&&dx*sin(m.a)+dz*cos(m.a)<-.5)continue;
                     if(m.kind==3&&dx*dx+dz*dz<8)continue;
                 }
-                add(m.mesh,m.x,m.y,m.z,m.a,0,m.w,m.d);
+                Mesh selected=m.mesh;
+                if(m.kind==1&&Quarter.tavern(m.x,m.z))
+                    selected=game.meshes.get(m.x>1192+.135*(m.z+226)?"Beer0":"Beer1");
+                if(m.kind==3&&m.mesh.name.startsWith("Tree")&&dx*dx+dz*dz>(minimum?185:585))
+                    selected=treeLOD[m.mesh.name.charAt(4)-'0'];
+                add(selected,m.x,m.y,m.z,m.a,0,m.w,m.d);
                 if(m.kind==1||m.mesh.name.equals("Lamp"))fx.lamp(m.x,m.z,m.a,m.kind==1?.23f:1.15f,m.kind!=1);
             }
         Object3d car=q.vehicle;
         if(visible(car.x,car.z,3,60))parked(car,minimum);
     }
     void build(float ratio,boolean minimum){
-        aspect=ratio;count=triangles=fx.size=0;dusk=game.dusk;
+        aspect=ratio;count=triangles=fx.size=0;dusk=game.dusk;day=game.daylight;
         Object3d p=game.active;
         float a=p.a+game.orbit,d=(game.walking()?5.45f:p.bike?6.4f:8.45f)*game.cameraZoom,free=d;
         s=(float)sin(a);c=(float)cos(a);
@@ -177,6 +200,13 @@ final class Frame {
         float drop=cy-(game.walking()?1.1f:1.23f);
         float len=(float)sqrt(drop*drop+(free+2)*(free+2));
         horizontal=(free+2)/len;down=drop/len;
+        focal=1.804f;
+        if(game.vista){
+            cx=p.x;cz=p.z;cy=game.old?1.57f:2.16f;
+            float pitch=(game.old?-.066f:-.116f)+game.tilt*.15f;
+            horizontal=(float)cos(pitch);down=(float)sin(pitch);
+            focal=game.old?2.04f:3.11f;
+        }
         float far=minimum?78:106;
         if(game.old){
             drawQuarter(minimum,far);
@@ -194,12 +224,26 @@ final class Frame {
                 if(!visible(8,4,41,far+39))continue;
             }else if(!m.name.equals("Streets")){
                 if(!visible(item.x,item.z,shop?8:4,shop?far:(minimum?50:76)))continue;
-                if(m.name.startsWith("Tree") && item.distance2(cx,cz)<25)continue;
+                if(m.name.startsWith("Tree")){
+                    float range=item.distance2(cx,cz);
+                    if(range<4)continue;
+                    if(range>(minimum?196:625))m=treeLOD[m.name.charAt(4)-'0'];
+                }
                 float limit=minimum?20:32;
                 if(shop&&item.distance2(cx,cz)>limit*limit)m=item.distant;
             }
             add(m,item.x,0,item.z,item.a,0,1,1);
             if(shop||m.name.equals("Lamp"))fx.lamp(item.x,item.z,item.a,shop?.34f:1.45f,!shop);
+        }
+        if(visible(15,-48.7f,9,39))add(game.meshes.get("Branch"),15,0,-48.7f,-.39f,0,1,1);
+        if(visible(0,50,52,133))add(game.meshes.get("Banks"),0,0,50,0,0,1,1);
+        if(visible(0,-12,13,far+20)){
+            Mesh tower=game.meshes.get("Turtle");
+            add(tower,0,0,-12,0,0,1,1);
+            if(!minimum||game.vista){
+                add(tower,0,0,-12,0,0,1,1);
+                transforms[(count-1)*STRIDE+11]=2;
+            }
         }
         for(Object3d car:game.cars){
             if(car!=p&&!visible(car.x,car.z,3,minimum?49:71))continue;
@@ -208,7 +252,7 @@ final class Frame {
         }
         if(!game.beach)streetLife(minimum);
         fx.weather(game.time,minimum);
-        if(game.walking()||p.bike)actor(p.x,p.z,p.a,(float)sin(game.stride)*min(1,abs(game.speed))*.57f,p.bike,0);
+        if(!game.vista&&(game.walking()||p.bike))actor(p.x,p.z,p.a,(float)sin(game.stride)*min(1,abs(game.speed))*.57f,p.bike,0);
         Story story=game.story;
         if(!game.beach&&!game.old&&visible(-51.7f,33,2,45))add(game.meshes.get("Kiosk"),-51.7f,0,33,0,0,1,1);
         for(int i=0;i<story.count;i++){
@@ -231,6 +275,6 @@ final class Frame {
         if(story.wanted>0&&visible(story.policeX,story.policeZ,1,38))
             actor(story.policeX,story.policeZ,story.policeA,(float)sin(game.time*14)*.6f,false,4);
         float size=story.contact()>=0?.35f:1f;
-        add(gate,story.targetX(),0,story.targetZ(),game.time*.7f,0,size,size);
+        if(!game.vista)add(gate,story.targetX(),0,story.targetZ(),game.time*.7f,0,size,size);
     }
 }

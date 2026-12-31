@@ -1,17 +1,31 @@
-# Phố Hồ 0.8 · PhoHo
+# Phố Hồ 0.9 · PhoHo
 
-**[Tải Phố Hồ 0.8 · Android 11+ · 4,3 MiB](https://raw.githubusercontent.com/hoanggiahuy942-cpu/PhoHo/android-0.8/PhoHo-0.8.apk)** · [Bản phát hành](https://github.com/hoanggiahuy942-cpu/PhoHo/releases/tag/v0.8) · [GitHub Actions](https://github.com/hoanggiahuy942-cpu/PhoHo/actions/workflows/android.yml)
+**[Tải Phố Hồ 0.9 · Android 11+ · 5,6 MiB](https://raw.githubusercontent.com/hoanggiahuy942-cpu/PhoHo/android-0.9/PhoHo-0.9.apk)** · [Bản phát hành](https://github.com/hoanggiahuy942-cpu/PhoHo/releases/tag/v0.9) · [GitHub Actions](https://github.com/hoanggiahuy942-cpu/PhoHo/actions/workflows/android.yml)
 
 Khám phá một phần Phố cổ Hà Nội, lái xe máy và tìm lại cuộn phim của bố Mai. Game chơi ngoại tuyến, điều khiển cảm ứng theo chiều ngang. Chọn **Vào phố → Phố cổ** để bắt đầu ở Hàng Đào. Chạm bản đồ tròn để tìm đường.
 
-**Đã cài 0.6 hoặc 0.7?** Chọn liên kết tải trên cùng để nhận bản android-0.8 cùng chứng thư đã dùng cho 0.6 và 0.7. [Kiểm tra SHA-256](https://github.com/hoanggiahuy942-cpu/PhoHo/blob/android-0.8/SHA256SUMS). Tệp PhoHo.apk trong Assets do GitHub Actions tạo có chữ ký khác.
+**Cập nhật từ 0.6, 0.7, 0.8** · Dùng liên kết trên cùng nếu trước đó bạn tải APK đã ký từ thẻ android. Chứng thư thử nghiệm của bản này trùng với bản android-0.8. [Kiểm tra SHA-256](https://github.com/hoanggiahuy942-cpu/PhoHo/blob/android-0.9/SHA256SUMS). Tệp PhoHo.apk trong Assets do GitHub Actions tạo có chữ ký khác.
 
 APK thử nghiệm dùng Java và OpenGL ES 2.0, tên gói `vn.phoho.lite`. Bản Unity 6 URP có mã nguồn và quy trình build riêng. Nếu Android báo xung đột với bản cũ do khác chữ ký, đừng gỡ ứng dụng khi cần giữ tiến trình. Gỡ cài đặt sẽ xóa dữ liệu lưu cục bộ.
+
+## Hai góc nhìn mới
+
+Khi đi bộ tự do và không bị truy đuổi, không giao hàng hay làm nhiệm vụ tính giờ, chọn một trong hai đường dẫn sau.
+
+- **Vào phố → THÁP RÙA** để ngắm mặt hồ và bóng tháp.
+- **Vào phố → PHỐ CỔ → TẠ HIỆN** để xem dãy quán và các bàn ăn. Vuốt để xoay, bấm **QUAY LẠI** để về chỗ cũ hoặc **ĐI BỘ Ở ĐÂY** để tiếp tục khám phá. Đến gần chủ quán để mua hàng.
+
+| Hồ Gươm | Tạ Hiện |
+| --- | --- |
+| ![Tháp Rùa](Docs/HoGuom.jpg) | ![Phố Tạ Hiện](Docs/TaHien.jpg) |
+| ![Nam, góc kiểm tra cận cảnh](Docs/ChanDung.jpg) | ![Lái ô tô](Docs/Oto.jpg) |
+
+Ảnh dựng kiểm tra bằng Mesa OpenGL ES với giao diện mô phỏng. Góc chân dung dùng camera kiểm tra đặt gần hơn camera chơi. Bản Android dùng [dữ liệu MakeHuman, chất liệu Poly Haven và mô hình do dự án dựng](Docs/Assets09.md). Cảnh và người còn cách điệu. Các vị khách ngồi bàn là chi tiết tĩnh.
 
 ## Điều khiển và đồ họa mới
 
 - **Lên xe** nhận xe đỗ trong 7 m. Khi không có xe bên cạnh, dùng **Gọi xe** rồi **Lên xe**. Cần bên trái đánh lái, bên phải giữ **GA**, **PHANH**, **LÙI**. Dừng xe để **XUỐNG**.
-- Chạm trăng để bật mưa đêm và đèn xe. Chạm mặt trời để quay lại hoàng hôn. Tìm quầy ở các chấm cam, dừng và chạm **Mua hàng**. Va xe vào người đi bộ có thể gây tử vong trong game và bị truy đuổi.
+- Chạm biểu tượng dưới máy ảnh để chuyển lần lượt từ ban ngày sang đêm mưa, hoàng hôn rồi trở lại ban ngày. Tìm quầy ở các chấm cam, dừng và chạm **Mua hàng**. Va xe vào người đi bộ có thể gây tử vong trong game và bị truy đuổi.
 - Xem [cách chơi, shader, giới hạn và thông số đồ họa](Docs/Mobile.md) cho bản Android.
 
 ## Bắt đầu
@@ -24,7 +38,7 @@ Trong APK, số FPS dưới bản đồ là ước tính từ số khung OpenGL 
 
 **Vào phố → Phố cổ**. Nam mặc sơ mi hoa, có xe Wave Alpha bên phải. Chạm bản đồ tròn để ghim một địa điểm hoặc đi theo nét vàng tới năm điểm hẹn nhận thưởng. Bấm Về hồ để tiếp tục cốt truyện. Bạn cũng có thể chuyển khu khi đang ngồi trên xe đã dừng. Xem [bản đồ, cách di chuyển và giới hạn](Docs/Hanoi.md).
 
-![Hàng Đào trong bản dựng kiểm tra](Docs/HangDao.png)
+![Hàng Đào trong bản dựng kiểm tra](Docs/Dao.jpg)
 
 Dữ liệu địa lý © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/). [Cơ sở dữ liệu đã xử lý](Art/hoankiem.json). Game chỉ mô phỏng một phần Phố cổ. Công trình, các con ngõ và hoạt động có thể khác thực tế.
 
@@ -33,7 +47,7 @@ Dữ liệu địa lý © [OpenStreetMap contributors](https://www.openstreetmap
 - Có 20 NPC và tối đa 10 chủ quầy ở Hà Nội và 16 NPC ở bãi biển hư cấu. Họ đi dạo, bán hàng, đọc sách, chụp ảnh, chạy bộ, gọi điện, bơi, khởi động hoặc chơi bóng tùy vai. Một số người có chung loại hoạt động.
 - Đang đi bộ, chọn **Ra biển** cạnh ví tiền. Nói chuyện với Bảo gần chòi cứu hộ, nhận việc, đi theo chấm vàng ra nước nhặt bóng, quay về trả để nhận 50k. Khánh bán nước dừa 10k giúp chạy nhanh hơn 45 giây. Bấm **Về phố** để trở lại vị trí cũ. Các thử thách có giờ và truy đuổi cần kết thúc trước khi chuyển cảnh.
 - Tiếp cận NPC phù hợp trong 2,4 m, chọn **Nói chuyện** rồi **Đánh** hoặc **Giật túi** và xác nhận. Đây là hành động đơn lẻ kèm phản ứng và truy đuổi. Có thể trả túi hoặc nộp phạt. Bị bắt mất tối đa 30k. Trốn thoát sau giật túi được 40k. Đánh không thưởng tiền. Thời gian chờ tránh lặp liên tục. Cốt truyện, người bán và người bơi có hộp thoại riêng.
-- Ảnh trong Docs/BaiHa.png và Docs/HaNoi.png là khung hình dựng kiểm tra trên máy tính bằng dữ liệu của game và mô phỏng HUD. Chưa đo FPS điện thoại hoặc xác minh cài đặt 0.8 trên Android thật.
+- Ảnh trong Docs/BaiHa.png và Docs/HaNoi.png là khung hình dựng kiểm tra trên máy tính bằng dữ liệu của game và mô phỏng HUD. Chưa đo FPS điện thoại hoặc xác minh cài đặt 0.9 trên Android thật.
 
 ## Chơi Cuộn phim cuối
 
@@ -42,7 +56,7 @@ Dữ liệu địa lý © [OpenStreetMap contributors](https://www.openstreetmap
 3. Qua ba vòng vàng trong 60 giây. Gặp Vinh, quyết định số phận cuộn phim rồi về gặp Mai. Chạm mục tiêu ở cạnh bản đồ để xem nhật ký, đổi chế độ chơi hoặc chơi lại sau khi hoàn thành. Chơi lại giữ tiền và bộ nâng cấp.
 4. Dừng cạnh người đi đường để nhận đơn giao hàng 55 giây. Đến người nhận, mở hội thoại và giao hàng để nhận 45k. Đua tự do trả 25k mỗi điểm, 100k một vòng. Tất cả là tiền ảo trong game.
 5. Quầy cô Hạnh bán bánh mì, cà phê và nâng cấp xe. Sau khi đã mua bánh cho bác Sơn, đồ ăn và cà phê giúp chạy nhanh hơn trong một khoảng thời gian. Nâng xe áp dụng cho cả năm mẫu xe máy.
-Các xe máy cách điệu lấy cảm hứng từ Vision, Wave Alpha, Cub 50, Exciter và Air Blade. Từng kiểu có tốc độ tối đa, gia tốc và độ nhạy lái riêng. 10 xe máy và 9 ô tô được đặt quanh bản đồ. Mô hình được dựng riêng trong Blender, không phải tài sản chính thức của các hãng.
+Các xe máy cách điệu lấy cảm hứng từ Vision, Wave Alpha, Cub 50, Exciter và Air Blade. Từng kiểu có tốc độ tối đa, gia tốc và độ nhạy lái riêng. 10 xe máy và 9 ô tô được đặt quanh bản đồ. Đây là mô hình do dự án tự dựng, không có liên kết với hãng xe.
 
 ## Mở bằng Unity 6
 
@@ -81,10 +95,10 @@ bash Lite/build.sh
 
 Tệp xuất ra là `Lite/out/PhoHo-Lite.apk`. Bộ kiểm tra Java chạy với giới hạn heap 32 MiB cho phần mô phỏng, không bao gồm Android hay GPU. Nó kiểm tra xe, phanh, tạm dừng, điểm đầu, tính điểm và số tam giác tại các vị trí mẫu. Đây không phải số đo RAM của ứng dụng. Tệp PNG biểu tượng đã có sẵn. Chỉ cần cài Pillow nếu muốn dựng lại biểu tượng bằng `Lite/icon.py`.
 
-## Tình trạng kiểm tra 0.8
+## Tình trạng kiểm tra 0.9
 
-Bộ mô phỏng kiểm tra hai kết thúc, 19 xe, mua hàng, giao hàng, truy đuổi, bãi biển, chuyển khu và cả 1.148 đoạn đường trong dữ liệu Phố cổ. Ảnh lấy từ kết xuất bằng OpenGL ES trên Mesa với HUD mô phỏng. Chưa thử cài trên điện thoại thực, chưa đo FPS. Gói APK cục bộ ký thử nghiệm, không dùng làm khóa phát hành cửa hàng.
+Bộ mô phỏng kiểm tra hai góc ngắm cảnh, ba thời điểm, hai kết thúc, 19 xe, mua hàng, giao hàng, truy đuổi, bãi biển, chuyển khu và cả 1.148 đoạn đường trong dữ liệu Phố cổ. Ảnh lấy từ kết xuất bằng OpenGL ES trên Mesa với HUD mô phỏng. Chưa thử cài trên điện thoại thực, chưa đo FPS. Gói APK cục bộ ký thử nghiệm, không dùng làm khóa phát hành cửa hàng.
 
 Dự án Unity 6 URP là mã nguồn riêng. Có Phố cổ, Nam, shader, lái xe, camera, NPC và nhiệm vụ. Cần Unity Editor và giấy phép để biên dịch. Các chức năng bản đồ lớn, ghim tìm đường, xe máy chạy nền, bãi biển và một số lựa chọn NPC chỉ có trong APK Android gốc ở đợt này. [Tài liệu đồ họa và vật liệu](Docs/URP.md) mô tả chi tiết.
 
-Mô hình do dự án dựng bằng Blender và Python. Giấy phép phông DejaVu ở Art/Font-license.txt.
+Mô hình được xử lý bằng Blender và Python. Xem nguồn tài nguyên và giấy phép ở [Assets09](Docs/Assets09.md). Giấy phép phông DejaVu ở Art/Font-license.txt.

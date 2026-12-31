@@ -43,7 +43,7 @@ final class Market {
         if(end<END)slot=end++;
         else if(cost[slot]<=d)return;
         cost[slot]=d;
-        type[slot]=Integer.parseInt(shop.name.substring(st.g.old?5:4));
+        type[slot]=st.g.old&&Quarter.tavern(x,z)?(x<1192?4:5):Integer.parseInt(shop.name.substring(st.g.old?5:4));
         st.px[slot]=x+.61f*u;st.pz[slot]=z+.61f*v;st.angle[slot]=a;
     }
     // Mép quầy ngăn xe chạy xuyên người bán và người chơi bước vào nồi phở.

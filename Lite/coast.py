@@ -113,11 +113,9 @@ def body(female,col):
     yield from tube((0,1.1,0),(0,1.37,0),.14,.198,skin)
     yield from oval(0,1.34,0,.237,.108,.146,skin)
     yield from tube((0,1.37,0),(0,1.53,0),.085,.076,skin)
-    yield from oval(0,1.602,.008,.149,.182,.153,skin)
-    yield from oval(0,1.7,-.017,.161,.125,.158,0x302633)
+    from cast import head
+    yield from head(0 if female else 1)
     if female:
-        yield from oval(0,1.61,-.108,.16,.186,.096,0x302633)
-        yield from oval(0,1.785,-.098,.092,.09,.091,0x302633)
         yield from tube((0,1.224,0),(0,1.376,0),.179,.208,col,12)
         for i in [-1,1]:
             yield from tube((i*.147,1.32,.13),(i*.135,1.44,0),.021,.021,col,6)
@@ -125,11 +123,7 @@ def body(female,col):
     else:
         yield from tube((0,.78,0),(0,1.01,0),.196,.179,col)
         yield from tube((0,.979,0),(0,1.022,0),.182,.179,0xfff1db)
-    for s in (-1,1):
-        yield from box(s*.07,1.622,.144,.117,.061,.045,0x23364a)
-        yield from box(s*.07,1.648,.17,.102,.008,.01,0x91e5e2)
-    yield from box(0,1.626,.145,.07,.02,.02,0x33283a)
-    yield from box(0,1.54,.144,.062,.01,.009,0x90332a)
+
 def limb(arm):
     l=.61 if arm else .79
     w=.063 if arm else .084
