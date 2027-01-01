@@ -1,10 +1,28 @@
-# Phố Hồ 0.10 · PhoHo
+# Phố Hồ · Tết Hà Nội
+
+**[Tải APK Godot 0.12.1 cho Android ARM64](https://github.com/hoanggiahuy942-cpu/PhoHo/releases/download/godot-0.12.1/PhoHo-Godot.apk)** · [Trang phát hành và SHA-256](https://github.com/hoanggiahuy942-cpu/PhoHo/releases/tag/godot-0.12.1) · [Hướng dẫn](Docs/Godot.md)
+
+Lái xe qua ngõ Tết, ghé quầy bánh mì và nhặt 8 bao lì xì. Bấm **HÀ NỘI** để chọn 18 điểm xuất phát hoặc tìm phố bằng tiếng Việt có dấu hay không dấu. Ví dụ, gõ **hang dao** rồi chạm **Phố Hàng Đào**. Khi đã dừng, chọn **ĐỔI XE** để thử xe khác. Vuốt phần trống để xoay 360°, bấm **C1** để đổi góc. Chọn **Tiết kiệm** trong mục Hà Nội khi máy nóng.
+
+![Phố Tết, khung hình từ Godot Mobile](Docs/TetGodot.png)
+
+| Đường ven Hồ Tây | Chọn nơi xuất phát |
+| --- | --- |
+| ![Quảng An](Docs/QuangAnGodot.png) | ![Địa điểm](Docs/DiaDiemGodot.png) |
+
+Đây là bản thử nghiệm Godot 4.7.2 Mobile, chạy ngoại tuyến, ưu tiên Android 11 trở lên. Bản 0.12.1 sửa lỗi chạm chọn khu vực của 0.12. Nếu đã cài 0.12, chữ ký thử nghiệm có thể khác. Gỡ ứng dụng sẽ xóa dữ liệu cục bộ. Không cần gỡ **Phố Hồ Lite**.
+
+Cảnh và chuyển động được dựng trong game. Ảnh trên chụp từ Vulkan Mobile trên máy tính. Tốc độ khung hình thực tế phụ thuộc thiết bị. Mạng đường và khối nhà dựa trên © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/). Xem [dữ liệu phái sinh, cách dựng lại và giới hạn mô phỏng](Docs/Godot.md).
+
+## Phố Hồ Lite · bản có cốt truyện
+
+Mã nguồn Lite 0.11 có thêm Phố Tết và mạng đường Hà Nội. Các tính năng đi bộ, truy đuổi và cốt truyện bên dưới thuộc dòng Lite. Bản tải cũ 0.10 vẫn được giữ để tương thích với người chơi đã cài bản ký từ thẻ android.
 
 **[Tải Phố Hồ 0.10 · Android 11+ · 5,8 MiB](https://raw.githubusercontent.com/hoanggiahuy942-cpu/PhoHo/android-0.10/PhoHo-0.10.apk)** · [Bản phát hành](https://github.com/hoanggiahuy942-cpu/PhoHo/releases/tag/v0.10) · [GitHub Actions](https://github.com/hoanggiahuy942-cpu/PhoHo/actions/workflows/android.yml)
 
 Khám phá một phần Phố cổ Hà Nội, lái xe máy và tìm lại cuộn phim của bố Mai. Game chơi ngoại tuyến, điều khiển cảm ứng theo chiều ngang. Chọn **Vào phố → Phố cổ** để bắt đầu ở Hàng Đào. Chạm bản đồ tròn để tìm đường.
 
-**Cập nhật từ 0.6, 0.7, 0.8, 0.9** · Dùng liên kết trên cùng nếu trước đó bạn tải APK đã ký từ thẻ android. Chứng thư thử nghiệm của bản này trùng với bản android-0.9. [Kiểm tra SHA-256](https://github.com/hoanggiahuy942-cpu/PhoHo/blob/android-0.10/SHA256SUMS). Tệp PhoHo.apk trong Assets do GitHub Actions tạo có chữ ký khác.
+**Cập nhật từ 0.6, 0.7, 0.8, 0.9** · Dùng liên kết Phố Hồ 0.10 ngay trên nếu trước đó bạn tải APK đã ký từ thẻ android. Chứng thư thử nghiệm của bản này trùng với bản android-0.9. [Kiểm tra SHA-256](https://github.com/hoanggiahuy942-cpu/PhoHo/blob/android-0.10/SHA256SUMS). Tệp PhoHo.apk trong Assets do GitHub Actions tạo có chữ ký khác.
 
 APK thử nghiệm dùng Java và OpenGL ES 2.0, tên gói `vn.phoho.lite`. Bản Unity 6 URP có mã nguồn và quy trình build riêng. Nếu Android báo xung đột với bản cũ do khác chữ ký, đừng gỡ ứng dụng khi cần giữ tiến trình. Gỡ cài đặt sẽ xóa dữ liệu lưu cục bộ.
 
