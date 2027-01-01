@@ -41,7 +41,11 @@ jobs:
           file="$HOME/.config/godot/editor_settings-4.7.tres"
           sed -i '/^export\/android\/android_sdk_path =/d; /^export\/android\/java_sdk_path =/d' "$file"
           sed -i "/^\\[resource\\]/a export/android/java_sdk_path = \"$JAVA_HOME\"\\nexport/android/android_sdk_path = \"$ANDROID_HOME\"" "$file"
-          /tmp/godot --headless --path Godot -- --smoke
+          timeout 90 /tmp/godot --headless --path Godot -- --smoke 2>&1 | tee /tmp/smoke.log
+          grep -q 'SMOKE PASS' /tmp/smoke.log
+          timeout 60 /tmp/godot --headless --path Godot --script res://check_mobile.gd 2>&1 | tee /tmp/touch.log
+          grep -q 'TOUCH PASS' /tmp/touch.log
+          if grep -q 'SCRIPT ERROR' /tmp/{smoke,touch}.log; then exit 1; fi
           /tmp/godot --headless --path Godot --export-release Android /tmp/game.apk
           if [ -n "$LITE_TEST_KEY_BASE64" ]; then
             printf '%s' "$LITE_TEST_KEY_BASE64" | base64 -d > /tmp/mobile.jks
@@ -70,11 +74,11 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           name: godot-mobile
-      - name: Publish the first passing 0.12 build
+      - name: Publish the first passing 0.12.1 build
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           sha256sum -c SHA256SUMS
-          if ! gh release view godot-0.12 -R "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
-            gh release create godot-0.12 -R "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease --title 'Phố Hồ • Tết Hà Nội 0.12' --notes 'Bản thử nghiệm Godot Mobile dành cho Android ARM64. Cài riêng với Phố Hồ Lite. Vào Hà Nội để chọn địa điểm. OSM © OpenStreetMap contributors, ODbL 1.0.' PhoHo-Godot.apk SHA256SUMS
+          if ! gh release view godot-0.12.1 -R "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release create godot-0.12.1 -R "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease --title 'Phố Hồ • Tết Hà Nội 0.12.1' --notes 'Bản thử nghiệm Godot Mobile dành cho Android ARM64. Đã sửa chọn địa điểm bằng cảm ứng và thêm tìm kiếm không dấu. Cài song song với Phố Hồ Lite. APK dùng chữ ký thử nghiệm có thể khác bản Godot 0.12. Vào Hà Nội để chọn địa điểm. OSM © OpenStreetMap contributors, ODbL 1.0.' PhoHo-Godot.apk SHA256SUMS
           fi

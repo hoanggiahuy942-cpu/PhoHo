@@ -11,12 +11,9 @@ var axis=0.
 var w=1280.
 var h=720.
 var font=ThemeDB.fallback_font
-var pause=false
 var search:LineEdit
 var matches=[]
 var labels=[]
-var chosen=-1
-var nearest_shop=false
 
 func setup(game):
     g=game
@@ -44,7 +41,7 @@ func filter_streets(s):
     var key=s.strip_edges().to_lower()
     if key!="":
         for i in g.city.names.size():
-            if g.city.names[i].to_lower().contains(key) and i>0:
+            if i>0 and (g.city.simple[i].contains(key) or g.city.names[i].to_lower().contains(key)):
                 matches.append(i)
                 if matches.size()==18:break
     queue_redraw()
@@ -64,6 +61,10 @@ func toggle():
     queue_redraw()
 
 func use(id):
+    if id is int:
+        search.hide()
+        g.start(id)
+        return
     if id=="menu":
         toggle()
     elif id=="quality":
@@ -90,9 +91,6 @@ func use(id):
     elif id=="reset" or id=="tet":
         search.hide()
         g.start(-1 if id=="tet" else g.preset)
-    elif id is int:
-        search.hide()
-        g.start(id)
 
 func _input(e):
     if e is InputEventKey and e.pressed and e.keycode==KEY_ESCAPE:toggle()
@@ -105,7 +103,7 @@ func _input(e):
         if held.get(id)=="look":g.drag+=Vector2(-TAU*e.relative.x/w,1.95*e.relative.y/h)
         if held.get(id)=="steer":axis=clampf((p.x-163.)/82.,-1,1)
         return
-    if !e.pressed:
+    if !e.pressed or (touch and e.canceled):
         if held.get(id)=="steer":axis=0.
         held.erase(id)
         return
@@ -185,7 +183,7 @@ func _draw():
     if clean:return
     button("ride","ĐỔI XE",w-203,181,169,57,MINT)
     label("%d.000 ₫"%g.money,w-36,274,23,SUN,1)
-    label("%d FPS"%Engine.get_frames_per_second(),38,120,17,MINT)
+    if g.elapsed>1.8:label("%d FPS"%Engine.get_frames_per_second(),38,120,17,MINT)
     if g.tet and absf(g.speed)<1.:
         for shop in g.shops:
             if shop.position.distance_to(g.player.position)<4.6:

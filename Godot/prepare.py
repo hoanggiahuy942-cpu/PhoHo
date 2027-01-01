@@ -1,6 +1,6 @@
 """Chạy sau Lite/bake.py. Đổi hệ trục, lưu màu gốc vào CUSTOM0 và lập chỉ mục OSM."""
 from pathlib import Path
-import struct,shutil,math
+import struct,shutil,unicodedata
 root=Path(__file__).resolve().parent
 out=root/'data'
 out.mkdir(exist_ok=True)
@@ -45,3 +45,8 @@ with (out/'tiles.dat').open('wb') as f:
     f.seek(4);f.write(header)
 shutil.copyfile(art/'starts.dat',out/'starts.dat')
 print('Đã chuyển',len(files),'ô')
+
+def simplified(s):
+    raw=unicodedata.normalize('NFD',s.lower().replace('đ','d'))
+    return ''.join(c for c in raw if unicodedata.category(c)!='Mn')
+(out/'simple.dat').write_text(simplified((out/'names.dat').read_text(encoding='utf8')),encoding='utf8')

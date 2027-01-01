@@ -10,6 +10,8 @@ const PLACES=[
 var g
 var street=""
 var names=[]
+var simple=[]
+var lakes=[]
 var stream:FileAccess
 var index:PackedInt32Array
 var starts:FileAccess
@@ -27,9 +29,25 @@ var nearest=-1
 
 func setup(game):
     g=game
-    stream=FileAccess.open("res://data/tiles.dat",FileAccess.READ)
+    # Tránh giải nén từ đầu tệp APK mỗi khi xe đổi ô đường.
+    var cache="user://tiles-v12.dat"
+    var src=FileAccess.open("res://data/tiles.dat",FileAccess.READ)
+    if OS.has_feature("android") or "--smoke" in OS.get_cmdline_user_args():
+        if !FileAccess.file_exists(cache) or FileAccess.get_size(cache)!=src.get_length():
+            var out=FileAccess.open(cache,FileAccess.WRITE)
+            if out!=null:
+                while src.get_position()<src.get_length():
+                    var buf=src.get_buffer(mini(524288,src.get_length()-src.get_position()))
+                    if buf.is_empty() or !out.store_buffer(buf):break
+                out.close()
+        if FileAccess.file_exists(cache) and FileAccess.get_size(cache)==src.get_length():
+            stream=FileAccess.open(cache,FileAccess.READ)
+    if stream==null:
+        src.seek(0)
+        stream=src
     index=stream.get_buffer(stream.get_32()*12).to_int32_array()
     names=FileAccess.get_file_as_string("res://data/names.dat").split("\n",false)
+    simple=FileAccess.get_file_as_string("res://data/simple.dat").split("\n",true)
     starts=FileAccess.open("res://data/starts.dat",FileAccess.READ)
     starts.big_endian=true
     add_child(ground)
@@ -58,6 +76,7 @@ func arrive(id):
         load_area(Vector2.from_angle(k*PI/3)*(185 if k<6 else 350))
     if roads.is_empty():
         if id!=0:arrive(0)
+        g.message("Khu vực trống · Về Hồ Gươm")
         return
     var best=INF
     for k in roads.size():
@@ -116,9 +135,14 @@ func tile(i,j,center,buildings):
         ribbon(a-d*w*.33,b+d*w*.33,side*(w*.5+1.6),.019,0xbaa792,43)
         ribbon(a-d*w*.32,b+d*w*.32,side*w*.5,.04,0x55565e,58)
         if w>=7:ribbon(a,b,side*.048,.061,0xffd387,61)
-    for k in buf.decode_u16(2)*3:
-        point(origin+pair(buf,pos,.1),.003,0x258781,59)
-        pos+=4
+    for k in buf.decode_u16(2):
+        var tri=PackedVector2Array()
+        for corner in 3:
+            var v=origin+pair(buf,pos,.1)
+            tri.append(v)
+            point(v,.003,0x258781,59)
+            pos+=4
+        lakes.append(tri)
     while pos<buf.size():
         var n=buf[pos]
         var h=buf[pos+1]
@@ -138,6 +162,7 @@ func tile(i,j,center,buildings):
 func load_area(center):
     last=center
     roads.clear()
+    lakes.clear()
     walls.clear()
     points.clear()
     inks.clear()
@@ -172,6 +197,11 @@ func blocked(p,pad):
         if b.grow(pad).has_point(p):return true
     return false
 
+func water(p):
+    for tri in lakes:
+        if Geometry2D.point_is_inside_triangle(p,tri[0],tri[1],tri[2]):return true
+    return false
+
 func dress(center):
     var count=0
     var plants=[]
@@ -190,7 +220,7 @@ func dress(center):
                 var angle=atan2(-dir.x,-dir.y)
                 var code=absi(int(mid.x*13+mid.y*7)+side*3)
                 var v=mid+dir*(road[2]*.5+1.06)
-                if !blocked(v,.22) and find(v,-.22)<0 and plants.size()<80:
+                if !blocked(v,.22) and find(v,-.22)<0 and plants.size()<80 and !water(v):
                     if code%4==0:
                         var tree=g.spawn(props,"Tree"+str(code%3),v.x,.04,v.y)
                         tree.visibility_range_end=45
@@ -202,7 +232,7 @@ func dress(center):
                         var person=g.person(props,v.x,v.y,angle,code%3)
                         walk.append([person,person.position,Vector3(d.x,0,-d.y),code%9])
                 var q=mid+dir*(road[2]*.5+5.)
-                if count>124 or blocked(q,2.58) or find(q,3.05)>=0:continue
+                if count>124 or blocked(q,2.58) or find(q,3.05)>=0 or water(q):continue
                 walls.append(Rect2(q-Vector2.ONE*2.83,Vector2.ONE*5.66))
                 var block=g.spawn(props,"Toa",q.x,0,q.y,angle)
                 block.scale=Vector3(6.93,2.15+code%4,5.9)

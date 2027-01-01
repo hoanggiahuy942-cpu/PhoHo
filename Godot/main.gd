@@ -9,6 +9,8 @@ var bank := {}
 var art := ShaderMaterial.new()
 var wet := ShaderMaterial.new()
 var camera := Camera3D.new()
+var lens := ColorRect.new()
+var last_distance=0.
 var sun := DirectionalLight3D.new()
 var env := Environment.new()
 var mirror := SubViewport.new()
@@ -64,6 +66,11 @@ func _ready():
     hud=HUD.new()
     var layer=CanvasLayer.new()
     add_child(layer)
+    layer.add_child(lens)
+    lens.mouse_filter=Control.MOUSE_FILTER_IGNORE
+    lens.material=ShaderMaterial.new()
+    lens.material.shader=preload("res://polish.gdshader")
+    lens.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
     layer.add_child(hud)
     hud.setup(self)
     start(-1)
@@ -157,6 +164,15 @@ func light():
 
 func quality():
     env.glow_enabled=hd
+    lens.visible=hd
+    if hd:
+        var focus=CameraAttributesPractical.new()
+        focus.dof_blur_far_enabled=true
+        focus.dof_blur_far_distance=15.
+        focus.dof_blur_far_transition=32.
+        focus.dof_blur_amount=.064
+        camera.attributes=focus
+    else:camera.attributes=null
     get_viewport().msaa_3d=Viewport.MSAA_2X if hd else Viewport.MSAA_DISABLED
     var ceiling=1480. if hd else 1040.
     get_viewport().scaling_3d_scale=clampf(ceiling/get_window().size.x,.45,1.)
@@ -245,7 +261,9 @@ func person(parent,x,z,a,kind):
     return body
 
 func rebike():
-    for child in vehicle.get_children():child.queue_free()
+    for child in vehicle.get_children():
+        vehicle.remove_child(child)
+        child.queue_free()
     wheels.clear()
     if model==3:
         spawn(vehicle,"Car0")
@@ -292,6 +310,7 @@ func start(id):
     follow(0.)
 
 func reset_view():
+    last_distance=0
     orbit=0
     pitch=0
     drag=Vector2.ZERO
@@ -344,6 +363,7 @@ func ride(dt):
     for wheel in wheels:wheel.rotation.x-=speed*dt/(.264 if model==1 else .286)
 
 func follow(dt):
+    if hd:lens.material.set_shader_parameter("motion",clampf(absf(speed)/15.,0.,1.))
     var step=drag*(1-exp(-dt*25.))
     drag-=step
     orbit+=step.x
@@ -358,6 +378,8 @@ func follow(dt):
     var dir=Vector3(-sin(theta),0,cos(theta))
     if tet and absf(dir.x)>.001:d=minf(d,(3.01-signf(dir.x)*player.position.x)/absf(dir.x))
     if !tet:d=city.arm(dir,d)
+    if last_distance>0 and dt>0:d=minf(d,lerpf(last_distance,d,1-exp(-dt*8.)))
+    last_distance=d
     var target=player.position+Vector3.UP*(1.3 if mode==4 else 1.08)
     camera.position=player.position+dir*d+Vector3.UP*maxf(.33,h+d*pitch)
     camera.look_at(target)
@@ -437,3 +459,10 @@ func verify():
     hud.toggle()
     await snapshot("map")
     get_tree().quit()
+
+
+func _notification(what):
+    if what==NOTIFICATION_APPLICATION_FOCUS_OUT and is_instance_valid(hud):
+        hud.clear_inputs()
+        power=0
+        speed=0
