@@ -1,0 +1,78 @@
+shader_type spatial;
+render_mode cull_disabled, diffuse_burley, specular_schlick_ggx;
+uniform sampler2D flowers : source_color, filter_linear_mipmap;
+uniform sampler2D sign_atlas : source_color, filter_linear_mipmap;
+uniform sampler2D leaf : source_color, filter_linear_mipmap;
+uniform sampler2D plaster : filter_linear_mipmap, repeat_enable;
+uniform sampler2D pavement : filter_linear_mipmap, repeat_enable;
+uniform sampler2D bounce : filter_linear_mipmap, repeat_enable;
+uniform bool tet = true;
+instance uniform vec4 palette : source_color = vec4(0.42,0.56,0.52,1.0);
+instance uniform float brake = 0.0;
+varying vec4 ink;
+varying vec3 point;
+void vertex(){
+    ink=CUSTOM0;
+    point=(MODEL_MATRIX*vec4(VERTEX,1.0)).xyz;
+    if (abs(ink.a*255.-56.)<.1) {
+        VERTEX.x+=.023*sin(TIME*2.6+point.z*2.+point.y*3.);
+    }
+}
+void fragment(){
+    // Các lưới gọn dùng mặt phẳng hai phía. Dựng pháp tuyến từ vi phân vị trí.
+    vec3 n=normalize(cross(dFdx(VERTEX),dFdy(VERTEX)));
+    NORMAL=dot(n,VIEW)<0.?-n:n;
+    float t=floor(ink.a*255.+.5);
+    vec3 base=pow(max(ink.rgb,vec3(.001)),vec3(2.05));
+    vec2 uv=vec2(point.x-point.z,-point.y);
+    ROUGHNESS=.79;
+    if(t==56.||t==45.){
+        vec4 a=texture(flowers,ink.xy);
+        if(t==45.)a=texture(leaf,ink.xy);
+        if(a.a<.48)discard;
+        base=a.rgb*(.38+ink.b*.71);
+        if(t==56.)EMISSION=base*(.25+.58*pow(max(0.,dot(VIEW,mat3(VIEW_MATRIX)*normalize(vec3(-1.,.6,-.45)))),2.));
+    }else if(t==52.){
+        base=texture(sign_atlas,ink.xy).rgb;
+        EMISSION=base*.34;
+    }else if(t==58.){
+        vec3 road=texture(pavement,point.xz*.173).rgb;
+        base=vec3(.033)+road*road*.55;
+        ROUGHNESS=.53;
+    }else if(t==59.){
+        vec2 ripples=texture(plaster,point.xz*vec2(.06,.18)+TIME*.012).rg-.5;
+        NORMAL=mat3(VIEW_MATRIX)*normalize(vec3(ripples.x*.21,1.,ripples.y*.21));
+        ROUGHNESS=.17;
+        METALLIC=.43;
+        base=vec3(.028,.11,.127);
+    }else if(t==61.){
+        if(fract((point.x-point.z)*.19)>.55)discard;
+    }else if(t==42.||t==43.||t==53.){
+        vec3 wear=texture(plaster,uv*.33).rgb;
+        base*=clamp(.16+wear*1.22+texture(plaster,uv*.063).b*.45,.27,1.21);
+        base*=.47+.53*smoothstep(.0,1.55,point.y);
+        if(t==53.){
+            vec2 q=abs(fract(vec2(uv.x*.33,uv.y*.32))-.5);
+            float v=max(q.x,q.y);
+            base=mix(vec3(.035,.082,.096)*(.7+smoothstep(.01,.032,q.x)),base,smoothstep(.27,.302,v));
+        }
+    }else if(t==40.)base*=palette.rgb;
+    else if(t==47.){
+        ROUGHNESS=.48;
+        EMISSION=base*vec3(.29,.14,.08);
+    }else if(t==55.||t>=240.){
+        EMISSION=base*(t==55.?2.4:t<242.?(.68+brake*5.):2.7);
+    }else if(t>=100.){
+        METALLIC=.44;
+        ROUGHNESS=.19;
+        CLEARCOAT=.94;
+        CLEARCOAT_ROUGHNESS=.13;
+    }else if(t==51.)base*=texture(plaster,point.xz*.2).rgb;
+    if(tet&&point.y<7.9){
+        float u=abs(point.x)>3.45?sign(point.x)*(4.+point.y):point.x;
+        vec3 indirect=texture(bounce,vec2((u+12.)/24.,-point.z/48.)).rgb;
+        AO=.56+.44*indirect.b;
+        EMISSION+=base*vec3(.22,.135,.067)*indirect.g;
+    }
+    ALBEDO=base;
+}
