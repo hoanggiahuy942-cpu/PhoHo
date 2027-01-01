@@ -200,6 +200,64 @@ public final class GameTest {
         g.reset();
         System.out.println("PASS vendors, walk, summon, day/night, collisions, recovery and traffic reuse");
     }
+    private static java.nio.ByteBuffer mapData(String name)throws IOException{
+        try(FileInputStream in=new FileInputStream("../Art/"+name+".dat");java.nio.channels.FileChannel c=in.getChannel()){
+            return c.map(java.nio.channels.FileChannel.MapMode.READ_ONLY,0,c.size());
+        }
+    }
+    static void explore(Game g,Frame f)throws IOException{
+        Journey t=g.trip;
+        Metro m=t.map=new Metro(mapData("hanoi"),mapData("blocks"),mapData("starts"));
+        check(m.names.length*8==m.starts.limit(),"street index");
+        Game.Object3d hero=g.active;
+        float time=g.time,orbit=g.orbit;
+        int balance=g.story.cash;
+        t.open(false);
+        check(t.places,"fast travel");
+        int hi=0;
+        for(int i=0;i<Metro.NAMES.length;i++){
+            t.begin(i);
+            check(t.active&&m.current>=0&&m.count>0&&m.clear(g.active.x,g.active.z,0),"start "+i);
+            check(m.ground.remaining()==m.terrain.count*10&&m.terrain.count%3==0,"packed VBO");
+            check(m.boxes%4==0&&m.waterN%6==0,"complete polygons");
+            System.out.printf("%s %s • roads %d buildings %d props %d water %d%n",Metro.NAMES[i],
+                m.names[m.title[m.current]],m.count,m.boxes/4,m.lots,m.waterN/6);
+            for(int cam=0;cam<5;cam++){
+                t.camera=cam;f.build(2.2f,cam%2==0);
+                check(f.metro&&f.city.remaining()==m.ground.remaining()&&f.count<300,"map camera");
+                hi=Math.max(hi,f.triangles);
+            }
+            g.throttle=1;run(g,148);g.steer=.54f;run(g,52);
+            g.brake=true;run(g,46);
+            check(g.speed==0&&m.current>=0&&m.clear(g.active.x,g.active.z,.35f),"brake and stay on road");
+        }
+        int found=0;
+        for(int i=1;i<m.names.length;i++)if(m.names[i].equals("Phố Hàng Đào")||i%613==0){
+            t.places=true;t.street(i);
+            check(!t.places&&m.current>=0,"street lookup "+m.names[i]);found++;
+            check(m.title[m.current]==i||m.dist(m.current,g.active.x,g.active.z)<.02f,"snap");
+        }
+        t.leave();check(g.active==hero&&g.orbit==orbit&&found>30,"return");
+        t.open(true);check(t.tet&&t.active&&g.active.bike,"Tet");
+        for(int j=0;j<5;j++){
+            t.camera=j;f.build(16f/9,false);
+            check(f.festival&&f.flowerCount>0&&f.flowersAt+f.flowerCount==f.count&&
+                  drawn(f,"Lane")&&drawn(f,"PhoTet")&&drawn(f,"TetNam"),"festive alley");
+        }
+        g.drag((float)(Math.PI*2),.32f);g.throttle=1;run(g,18);
+        check(Math.abs(g.orbit-Math.PI*2)<.002&&g.speed>2,"full swipe");
+        g.drag(1,0);run(g,20);check(g.orbit>7,"pan hold");
+        run(g,75);check(Math.abs(g.orbit)<.09,"track rider");
+        t.begin(0);g.throttle=1;
+        for(int i=0;i<900&&!t.finished;i++){
+            if(t.next<8)g.active.x=Journey.LUCK[t.next];run(g,1);
+        }
+        run(g,50);
+        check(t.hits==8&&t.finished&&g.story.cash==balance+84,"reward once");
+        t.leave();g.story.cash=balance;g.time=time;
+        check(g.active==hero&&!t.active,"exit");
+        System.out.println("PASS city, zoom, named starts, full swipe, all 8 pickups. Peak metro triangles "+hi);
+    }
     public static void main(String[] args)throws IOException{
         Performance perf=new Performance();
         long stamp=1000000;
@@ -216,6 +274,7 @@ public final class GameTest {
             game=new Game(data);
         }
         Frame f=new Frame(game);
+        explore(game,f);
         garage(game,f);
         landmarks(game,f);
         streets(game,f);

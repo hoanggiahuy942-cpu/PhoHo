@@ -18,3 +18,5 @@ Mobile/node_modules
 Mobile/out/
 Lite/out/
 __pycache__/
+
+/Art/hanoi.dat

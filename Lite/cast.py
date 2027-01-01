@@ -76,10 +76,12 @@ def head(kind):
 
 def adult(kind):
     w=.172 if kind==0 else .194
-    yield from profile([(.77,.189,.109,0),(.86,.19,.125,0),(.953,w*.95,.111,-.004),
-        (1.049,w*.96,.124,0),(1.14,w,.127,.003),(1.23,.205,.139,.014),
-        (1.328,.226,.126,.001),(1.378,.203,.112,0),(1.416,.115,.093,.001),
-        (1.429,.075,.069,.004)],0xefeae5,40,18,.029)
+    if kind==0:yield from skull("TopF")
+    else:
+        yield from profile([(.77,.189,.109,0),(.86,.19,.125,0),(.953,w*.95,.111,-.004),
+            (1.049,w*.96,.124,0),(1.14,w,.127,.003),(1.23,.205,.139,.014),
+            (1.328,.226,.126,.001),(1.378,.203,.112,0),(1.416,.115,.093,.001),
+            (1.429,.075,.069,.004)],0xefeae5,40,18,.029)
     yield from profile([(1.39,.082,.072,.006),(1.463,.062,.058,-.009),(1.562,.055,.055,-.015)],0xd19772,47)
     yield from profile([(1.401,.101,.086,0),(1.435,.086,.075,0)],0xc3b8ac,40)
     if kind==2:
@@ -105,31 +107,13 @@ def leg():
     yield from oval(0,-.73,-.012,.071,.059,.091,0x443734,9,3)
 
 def hero(geometry):
-    for a,b,c,rgba in geometry:
-        if max(a[1],b[1],c[1])>1.48:continue
-        yield a,b,c,(*rgba[:3],46)
-    yield from profile([(1.415,.071,.07,0),(1.473,.065,.062,-.006),(1.599,.061,.061,-.01)],0xd19872,47)
-    # Cổ bẻ, đường khuy và viền vải trước áo.
-    for sign in (-1,1):
-        a=(sign*.071,1.456,.039)
-        b=(sign*.143,1.382,.08)
-        c=(sign*.087,1.298,.159)
-        d=(sign*.009,1.324,.161)
-        yield a,b,c,(22,114,107,46)
-        yield c,d,a,(24,127,123,46)
-        yield d,c,(sign*.08,1.285,.158),(8,57,62,46)
-        yield d,a,(0,1.444,.065),(216,200,165,46)
-    yield from profile([(1.398,.103,.09,-.003),(1.455,.088,.079,-.008)],0x175457,46)
-    for j in range(5):
-        y=1.292-.099*j
-        z=[.151,.151,.149,.139,.133][j]
-        yield from oval(0,y,z,.006,.006,.005,0xe0d8c8,7,4)
+    yield from skull('TopM')
+    yield from profile([(1.31,.116,.087,.022),(1.41,.091,.081,0),(1.474,.065,.064,-.006),(1.58,.061,.061,-.01)],0xcd9371,47)
     yield from head(4)
 
 def hero_arm(geometry,watch=True):
-    for a,b,c,t in geometry:
-        if min(a[1],b[1],c[1])>-.201:
-            yield a,b,c,(*t[:3],46)
+    yield from profile([(-.222,.068,.069,0),(-.18,.072,.079,0),(-.08,.076,.082,0),
+                        (.012,.079,.09,0),(.059,.063,.064,0),(.079,.011,.01,0)],0x20645e,46,15,.018)
     yield from profile([(-.566,.032,.034,.044),(-.482,.037,.042,.032),(-.404,.046,.052,.003),
                         (-.336,.056,.06,-.008),(-.277,.049,.049,-.01),(-.18,.062,.066,0)],0xffc18d,47)
     if watch:
@@ -148,6 +132,12 @@ def hero_arm(geometry,watch=True):
 def bake(add):
     for k in range(4):add('Resident'+str(k),adult(k),2048)
     add('Leg',leg(),2048)
+    add('LegNam',jeans(False,False),2048)
+    add('LegDenim',jeans(False,True),2048)
+    add('LegWoman',jeans(True,True),2048)
+    add('RideLegNam',bent(),2048)
+    add('TetLeg',bent(),2048)
+    add('TetArm',winter(),2048)
     add('Arm',arm(),2048)
 
 def riding_leg(main):
@@ -166,3 +156,31 @@ def riding_arm(main):
     yield from tube((0,-.152,.116),(0,-.262,.223),.066,.05,0xcb9469,9)
     yield from tube((0,-.262,.223),(0,-.275,.49),.057,.035,0xd9a17a,9)
     yield from oval(0,-.278,.534,.045,.041,.073,0xc99470,8,5)
+
+def jeans(female,lod):
+    yield from skull("DenimF" if female else "DenimM")
+    if lod:
+        yield from oval(0,-.769,.055,.072,.068,.141,0x483f38,10,5)
+        yield from oval(0,-.807,.054,.075,.025,.144,0xc4b9a8,10,4)
+    else:yield from skull('Trainer')
+
+def bent():
+    # Uốn quần theo đùi và ống chân, chuyển tiếp mềm quanh đầu gối.
+    def bend(v):
+        x,y,z=v
+        w=max(0,min(1,(-y-.29)/.14))
+        return (x*.89,(1-w)*(.51*y+.86*z)+w*(-.183+.904*(y+.36)-.43*z),
+                (1-w)*(-.86*y+.51*z)+w*(.31+.43*(y+.36)+.904*z))
+    for a,b,c,t in jeans(False,False):
+        yield bend(a),bend(b),bend(c),t
+
+def winter():
+    pts=[(0,.03,0),(0,-.13,.106),(0,-.252,.217),(0,-.267,.326),(0,-.275,.475)]
+    radii=[.085,.086,.077,.074,.052]
+    for a,b,u,v in zip(pts,pts[1:],radii,radii[1:]):
+        yield from mark(tube(a,b,u,v,0x80997b,13),46)
+        yield from mark(oval(*a,u,.87*u,u,0x779374,11,5),46)
+    yield from mark(tube((0,-.272,.439),pts[-1],.055,.054,0x526c53,13),46)
+    yield from oval(0,-.278,.527,.047,.041,.074,0xc99470,10,6)
+    for j in range(4):
+        yield from tube((.029-j*.019,-.266,.558),(.029-j*.019,-.313,.566),.011,.009,0xc99470,5)

@@ -47,7 +47,7 @@ final class StreetRenderer implements GLSurfaceView.Renderer {
         glAttachShader(id,vert);glAttachShader(id,frag);
         glBindAttribLocation(id,0,name.equals("sky")?"screen":"pos");
         glBindAttribLocation(id,1,"tint");
-        glBindAttribLocation(id,2,"uv");
+        glBindAttribLocation(id,2,"uv");glBindAttribLocation(id,3,"instance");
         glLinkProgram(id);
         glDeleteShader(vert);glDeleteShader(frag);
         int[] ok=new int[1]; glGetProgramiv(id,GL_LINK_STATUS,ok,0);
@@ -56,7 +56,7 @@ final class StreetRenderer implements GLSurfaceView.Renderer {
     }
     private void loadShadows()throws IOException{
         int[] texture=new int[1];glGenTextures(1,texture,0);
-        glActiveTexture(GL_TEXTURE0);
+        normal[0]=texture[0];glActiveTexture(GL_TEXTURE0);
         glBindTexture(GL_TEXTURE_2D,texture[0]);
         glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_MAG_FILTER,GL_LINEAR);
         glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_MIN_FILTER,GL_LINEAR);
@@ -71,7 +71,7 @@ final class StreetRenderer implements GLSurfaceView.Renderer {
         glTexImage2D(GL_TEXTURE_2D,0,GL_LUMINANCE,1024,2048,0,GL_LUMINANCE,GL_UNSIGNED_BYTE,shade);
     }
     // Ảnh tĩnh tải một lần sau khi tạo EGL. Mipmap giảm nhiễu khi nhìn dọc đường.
-    private void photo(String file,String sampler,int unit)throws IOException{
+    private int photo(String file,String sampler,int unit)throws IOException{
         android.graphics.Bitmap bitmap;
         try(InputStream in=assets.open(file)){
             bitmap=android.graphics.BitmapFactory.decodeStream(in);
@@ -86,7 +86,7 @@ final class StreetRenderer implements GLSurfaceView.Renderer {
         android.opengl.GLUtils.texImage2D(GL_TEXTURE_2D,0,bitmap,0);
         bitmap.recycle();
         glGenerateMipmap(GL_TEXTURE_2D);
-        glUniform1i(glGetUniformLocation(program,sampler),unit);
+        glUniform1i(glGetUniformLocation(program,sampler),unit);return texture[0];
     }
     private void loadMaterial(String file,boolean cube,int unit,int side)throws IOException{
         int target=cube?GL_TEXTURE_CUBE_MAP:GL_TEXTURE_2D;
@@ -131,6 +131,14 @@ final class StreetRenderer implements GLSurfaceView.Renderer {
         glClearColor(.985f,.675f,.54f,1);
         glEnable(GL_DEPTH_TEST);glDepthFunc(GL_LEQUAL);
         try(DataInputStream in=new DataInputStream(new BufferedInputStream(assets.open("city.bin")))){
+            image.reset();mirror.reset();rev=0;
+            instanced=glGetString(GL_VERSION).contains("OpenGL ES 3");
+            int[] extra=new int[2];glGenBuffers(2,extra,0);
+            patch=extra[0];offsetBuffer=extra[1];
+            post=makeProgram("post");
+            postEye=glGetUniformLocation(post,"eye");
+            postBasis=glGetUniformLocation(post,"basis");
+            postLens=glGetUniformLocation(post,"lens");
             sky=makeProgram("sky");
             skyBasis=glGetUniformLocation(sky,"basis");
             skyLens=glGetUniformLocation(sky,"lens");
@@ -145,17 +153,23 @@ final class StreetRenderer implements GLSurfaceView.Renderer {
             day=glGetUniformLocation(program,"day");
             skyDusk=glGetUniformLocation(sky,"dusk");
             dusk=glGetUniformLocation(program,"dusk");
+            festival=glGetUniformLocation(program,"festival");
             style=glGetUniformLocation(program,"style");
             glUseProgram(program);
             loadShadows();
             loadMaterial("asphalt.rgba",false,1,128);
             loadMaterial("street.rgb",true,2,64);
-            photo("road.jpg","road",3);
-            photo("pavers.jpg","pavers",4);
+            normal[3]=photo("road.jpg","road",3);
+            normal[4]=photo("pavers.jpg","pavers",4);
             photo("plaster.jpg","plaster",5);
-            photo("foliage.webp","leaves",6);
-            photo("signs.jpg","signs",7);
+            normal[6]=photo("foliage.webp","leaves",6);
+            normal[7]=photo("signs.jpg","signs",7);
             glActiveTexture(GL_TEXTURE0);
+            spring[0]=photo("Nang.png","shadows",0);
+            spring[3]=photo("Ngo.png","road",3);
+            spring[4]=normal[4];
+            spring[6]=photo("Mai.png","leaves",6);
+            spring[7]=photo("Hoi.png","signs",7);
             model=glGetUniformLocation(program,"model");
             turn=glGetUniformLocation(program,"turn");
             eye=glGetUniformLocation(program,"eye");
@@ -179,21 +193,112 @@ final class StreetRenderer implements GLSurfaceView.Renderer {
             }
         }catch(IOException e){throw new IllegalStateException("Cannot load city",e);}
     }
-    @Override public void onSurfaceChanged(GL10 unused,int w,int h){glViewport(0,0,w,h);}
+    private int width,height,post,postLens,postEye,postBasis,festival,patch,rev,offsetBuffer;
+    private final int[] normal=new int[8],spring=new int[8];
+    private boolean instanced;
+    private final FloatBuffer offsets=ByteBuffer.allocateDirect(32*12).order(ByteOrder.nativeOrder()).asFloatBuffer();
+    private final Target mirror=new Target(),image=new Target();
+    // Mỗi đích dùng một texture RGBA8 và độ sâu 16 bit. Không cấp phát lại khi xe chạy.
+    private static final class Target {
+        final int[] ids=new int[3];
+        int w,h;
+        void reset(){w=h=ids[0]=ids[1]=ids[2]=0;}
+        void release(){
+            glDeleteTextures(1,ids,0);glDeleteRenderbuffers(1,ids,1);glDeleteFramebuffers(1,ids,2);
+            reset();
+        }
+        boolean attach(int x,int y){
+            if(w!=x||h!=y){
+                release();
+                w=x;h=y;
+                glGenTextures(1,ids,0);glActiveTexture(GL_TEXTURE4);
+                glBindTexture(GL_TEXTURE_2D,ids[0]);
+                glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_MIN_FILTER,GL_LINEAR);
+                glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_MAG_FILTER,GL_LINEAR);
+                glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_WRAP_S,GL_CLAMP_TO_EDGE);
+                glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_WRAP_T,GL_CLAMP_TO_EDGE);
+                glTexImage2D(GL_TEXTURE_2D,0,GL_RGBA,w,h,0,GL_RGBA,GL_UNSIGNED_BYTE,null);
+                glGenRenderbuffers(1,ids,1);
+                glBindRenderbuffer(GL_RENDERBUFFER,ids[1]);
+                glRenderbufferStorage(GL_RENDERBUFFER,GL_DEPTH_COMPONENT16,w,h);
+                glGenFramebuffers(1,ids,2);
+                glBindFramebuffer(GL_FRAMEBUFFER,ids[2]);
+                glFramebufferTexture2D(GL_FRAMEBUFFER,GL_COLOR_ATTACHMENT0,GL_TEXTURE_2D,ids[0],0);
+                glFramebufferRenderbuffer(GL_FRAMEBUFFER,GL_DEPTH_ATTACHMENT,GL_RENDERBUFFER,ids[1]);
+                if(glCheckFramebufferStatus(GL_FRAMEBUFFER)!=GL_FRAMEBUFFER_COMPLETE){
+                    release();w=x;h=y;return false;
+                }
+            }else if(ids[2]==0)return false;
+            glBindFramebuffer(GL_FRAMEBUFFER,ids[2]);glViewport(0,0,x,y);return true;
+        }
+    }
+    private void textures(boolean reflected){
+        int[] group=frame.festival?spring:normal;
+        for(int i=0;i<8;i++)if(group[i]!=0){
+            glActiveTexture(GL_TEXTURE0+i);
+            glBindTexture(GL_TEXTURE_2D,i==4&&reflected?mirror.ids[0]:group[i]);
+        }
+    }
+    private void output(){
+        glBindFramebuffer(GL_FRAMEBUFFER,0);glViewport(0,0,width,height);
+    }
+    private void finish(){
+        output();
+        glUseProgram(post);
+        glUniform3f(postEye,frame.cx,frame.cy,frame.cz);
+        glUniform4f(postBasis,frame.s,frame.c,frame.down,frame.horizontal);
+        glUniform4f(postLens,frame.focal/frame.aspect,frame.focal,frame.focus,frame.velocity);
+        glActiveTexture(GL_TEXTURE0);glBindTexture(GL_TEXTURE_2D,image.ids[0]);
+        glBindBuffer(GL_ARRAY_BUFFER,0);
+        glDisableVertexAttribArray(1);glVertexAttribPointer(0,2,GL_FLOAT,false,0,triangle);
+        glDisable(GL_DEPTH_TEST);glDrawArrays(GL_TRIANGLES,0,3);glEnable(GL_DEPTH_TEST);
+    }
+    private void flowers(Game.Mesh m,int at){
+        int n=frame.flowerCount;
+        offsets.clear();
+        for(int i=0;i<n;i++)offsets.put(frame.transforms,(at+i)*Frame.STRIDE,3);
+        offsets.flip();
+        glBindBuffer(GL_ARRAY_BUFFER,offsetBuffer);
+        glBufferData(GL_ARRAY_BUFFER,12*n,offsets,GL_STREAM_DRAW);
+        glEnableVertexAttribArray(3);glVertexAttribPointer(3,3,GL_FLOAT,false,12,0);
+        android.opengl.GLES30.glVertexAttribDivisor(3,1);
+        glUniform4f(model,0,0,0,1/m.scale);
+        android.opengl.GLES30.glDrawArraysInstanced(GL_TRIANGLES,0,m.count,n);
+        android.opengl.GLES30.glVertexAttribDivisor(3,0);
+        glDisableVertexAttribArray(3);glVertexAttrib3f(3,0,0,0);
+    }
+    @Override public void onSurfaceChanged(GL10 unused,int w,int h){
+        width=w;height=h;output();
+    }
     @Override public synchronized void onDrawFrame(GL10 unused){
+        if(frame.count==0){glClear(GL_COLOR_BUFFER_BIT|GL_DEPTH_BUFFER_BIT);return;}
+        boolean reflection=false;
+        if(frame.festival){
+            int w=Math.min(width/2,minimum?240:480);
+            reflection=mirror.attach(w,Math.max(1,w*height/width));
+            if(reflection)drawScene(true,false);
+        }
+        boolean cinema=frame.festival&&!minimum&&image.attach(width,height);
+        if(!cinema)output();
+        drawScene(false,reflection);
+        if(cinema)finish();
+        performance.rendered(System.nanoTime());
+    }
+    private void drawScene(boolean flipped,boolean reflection){
+        textures(reflection);
         glClear(GL_COLOR_BUFFER_BIT|GL_DEPTH_BUFFER_BIT);
-        if(frame.count==0)return;
         glUseProgram(sky);
         glBindBuffer(GL_ARRAY_BUFFER,0);
         glEnableVertexAttribArray(0);glDisableVertexAttribArray(1);
         glUniform4f(skyBasis,frame.s,frame.c,frame.down,frame.horizontal);
-        glUniform3f(skyLens,frame.focal/frame.aspect,frame.focal,1);
+        glUniform3f(skyLens,frame.focal/frame.aspect,frame.focal,flipped?-1:1);
         glUniform1f(skyTime,seconds);glUniform1f(skyDusk,frame.dusk);glUniform1f(skyDay,frame.day);
         glVertexAttribPointer(0,2,GL_FLOAT,false,0,triangle);
         glDepthMask(false);
         glDrawArrays(GL_TRIANGLES,0,3);
         glDepthMask(true);
         glUseProgram(program);
+        glUniform4f(festival,flipped?-1:frame.festival?1:frame.metro?2:0,reflection?1:0,1f/width,1f/height);
         glUniform1f(time,seconds);glUniform1f(dusk,frame.dusk);glUniform1f(day,frame.day);
         glEnableVertexAttribArray(0);glEnableVertexAttribArray(1);
         glUniform3f(eye,frame.cx,frame.cy,frame.cz);
@@ -203,6 +308,19 @@ final class StreetRenderer implements GLSurfaceView.Renderer {
         int last=0;
         for(int i=0;i<frame.count;i++){
             Game.Mesh m=frame.meshes[i];
+            if(flipped){
+                if(m.name.equals("Lane")||m.name.equals("Shade"))continue;
+                float dx=frame.transforms[i*Frame.STRIDE]-frame.cx,dz=frame.transforms[i*Frame.STRIDE+2]-frame.cz;
+                if(i<frame.flowersAt&&dx*dx+dz*dz>(minimum?11*11:18*18))continue;
+            }
+            if(m.name.equals("Hanoi")){
+                m.buffer=patch;
+                if(rev!=frame.revision){
+                    glBindBuffer(GL_ARRAY_BUFFER,patch);
+                    glBufferData(GL_ARRAY_BUFFER,frame.city.remaining(),frame.city,GL_DYNAMIC_DRAW);
+                    rev=frame.revision;
+                }
+            }
             if(m.buffer!=last){
                 last=m.buffer;glBindBuffer(GL_ARRAY_BUFFER,last);
                 glVertexAttribPointer(0,3,GL_SHORT,false,10,0);
@@ -212,13 +330,18 @@ final class StreetRenderer implements GLSurfaceView.Renderer {
             glUniform4fv(style,1,frame.transforms,i*Frame.STRIDE+8);
             glUniform4fv(model,1,frame.transforms,i*Frame.STRIDE);
             glUniform4fv(turn,1,frame.transforms,i*Frame.STRIDE+4);
+            if(i==frame.flowersAt&&instanced){
+                flowers(m,i);i+=frame.flowerCount-1;continue;
+            }
             if(m.name.equals("Shade")){
+                glColorMask(true,true,true,false);
                 glEnable(GL_BLEND);glDepthMask(false);
                 glDrawArrays(GL_TRIANGLES,0,m.count);
-                glDepthMask(true);glDisable(GL_BLEND);
+                glDepthMask(true);glDisable(GL_BLEND);glColorMask(true,true,true,true);
             }else glDrawArrays(GL_TRIANGLES,0,m.count);
         }
-        drawEffects();
-        performance.rendered(System.nanoTime());
+        if(!flipped){
+            glColorMask(true,true,true,false);drawEffects();glColorMask(true,true,true,true);
+        }
     }
 }

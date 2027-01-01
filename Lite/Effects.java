@@ -50,6 +50,18 @@ final class Effects {
         quad(x-u*(back+1),.045f,z-v*(back+1),bike?.59f:1.3f,2.16f,0xff260e,red*.52f,true);
         if(lights)quad(x+u*(front+1.36f),.046f,z+v*(front+1.36f),bike?.77f:1.66f,3.5f,0xffbb73,.35f,true);
     }
+    // Hạt quanh xe cuốn theo gió. Tái dùng lô đèn, không tạo đối tượng mỗi khung.
+    void petals(float t,float x,float z,boolean low){
+        for(int i=0;i<(low?24:68);i++){
+            float phase=i*19.632f+t;
+            float h=3.7f-(t*.71f+i*.411f)%3.62f;
+            float w=(i*6.123f+t*.63f-z+480)%16-6;
+            float near=max(0,1-abs(w)*.33f);
+            float u=(float)sin(i*351.72f+t*.68f)*2.38f+.42f*(float)sin(phase*2.2)+near*.23f*x;
+            quad(u,h+near*.32f,z+w,.029f+abs((float)cos(phase*3))*.041f,.032f,
+                    i%4==0?0xff6025:0xffba1e,1.21f,false);
+        }
+    }
     void weather(float t,boolean low){
         // Hạt theo chuỗi cố định: không tạo Random hay cấp phát từng hạt.
         if(f.day>.7f)return;

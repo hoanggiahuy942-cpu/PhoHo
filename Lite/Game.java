@@ -10,7 +10,7 @@ final class Game {
     static final class Mesh {
         final String name;
         final float scale;
-        final int count;
+        int count;
         int buffer;
         Mesh(String name, float scale, int bytes) {
             this.name=name; this.scale=scale; count=bytes/10;
@@ -53,6 +53,46 @@ final class Game {
     }
     boolean night,brake,looking,paused,beach,old;
     final Quarter quarter;
+    final Journey trip=new Journey(this);
+    private float pan,lift,hold,powerInput;
+    void drag(float x,float y){
+        pan+=x;lift+=y;hold=1.35f;
+    }
+    private void smoothView(float dt){
+        float u=1-(float)exp(-26*dt);
+        orbit+=u*pan;tilt=clamp(tilt+u*lift,-1.1f,4);
+        pan*=1-u;lift*=1-u;
+        if(looking)hold=1.35f;else hold=max(hold-dt,0);
+    }
+    void follow(float dt){
+        if(looking||hold>0||abs(speed)<.5f)return;
+        float shortest=(float)atan2(sin(orbit),cos(orbit));
+        orbit=shortest*(float)exp(-dt*2.9f);
+    }
+    float steering(float dt,float rate){
+        float factor=1-.46f*clamp((abs(speed)-5)/15,0,1);
+        return filteredSteer*clamp(speed/3,-1,1)*dt*rate*factor;
+    }
+    float motor(float dt,float limit){
+        Object3d p=active;
+        float top=23,turnRate=1.86f,power=9;
+        if(p.bike){
+            if(p.label.equals("Cub 50")){top=12;turnRate=2.9f;power=7;}
+            else if(p.label.startsWith("Wave Alpha")){top=18;turnRate=2.5f;}
+            else if(p.label.equals("Exciter")){turnRate=2.3f;power=12;}
+            else if(p.label.equals("Air Blade")){top=20;turnRate=2.15f;power=11;}
+            else {top=16;turnRate=2.65f;power=8;}
+            if(story.tuned){top+=3;power+=2;}
+        }
+        // Phanh ăn ngay. Nhấn ga, nhả ga và đảo chiều đều có quán tính.
+        powerInput+=(throttle-powerInput)*(1-(float)exp(-dt*21));
+        if(brake)powerInput=0;
+        float acc=powerInput*(speed*powerInput<0?17:power)-speed*(abs(throttle)<.1f?.86f:.32f);
+        speed=brake?signum(speed)*max(0,abs(speed)-dt*27):clamp(speed+acc*dt,-7,min(top,limit));
+        float shaped=steer*(.56f+.44f*abs(steer));
+        filteredSteer+=(shaped-filteredSteer)*(1-(float)exp(-dt*(steer==0?14:9)));
+        return turnRate;
+    }
     float savedX,savedZ,savedA;
     void travel(){
         if(old){quarter.travel();return;}
@@ -168,6 +208,7 @@ final class Game {
         return items;
     }
     void reset(){
+        trip.leave();
         for(Object3d c:cars)c.reset();
         hero.reset(); showroom=vista=old=beach=false;active=hero; paused=false; score=0;
         if(story!=null){story.close(); story.setPlace(); story.delivery=-1; story.wanted=0;story.cooldown=10; if(story.timed())story.chapter=2; story.revision++;}
@@ -175,7 +216,7 @@ final class Game {
         cameraMode=0;cameraZoom=1;cameraLift=0;
         clearInput(); findCar(); hint("Chạm NÓI CHUYỆN để gặp Mai",6);
     }
-    void clearInput(){filteredSteer=steer=throttle=0; brake=looking=false;}
+    void clearInput(){pan=lift=hold=powerInput=filteredSteer=steer=throttle=0; brake=looking=false;}
     void hint(String text,float seconds){message=text; messageTime=seconds;}
     int stage(){return score%4;}
     boolean walking(){return active==hero;}
@@ -264,7 +305,8 @@ final class Game {
     static float clamp(float n,float lo,float hi){return min(hi,max(lo,n));}
     void step(float dt){
         if(paused||showroom||story.panel!=Story.CLOSED)return;
-        time+=dt;messageTime-=dt;
+        time+=dt;messageTime-=dt;smoothView(dt);
+        if(trip.active){trip.step(dt);return;}
         daylight+=clamp((morning&&!night?1:0)-daylight,-dt*.52f,dt*.52f);
         dusk+=clamp((night?1:0)-dusk,-dt*.52f,dt*.52f);
         float t=1-(float)exp(-dt*7);
@@ -283,21 +325,9 @@ final class Game {
             speed=magnitude*(beach&&hero.z>8?(brake?4.6f:2.8f):brake?(story.boost>0?10:7):4.1f);
 
         }else{
-            float top=23,turnRate=1.86f,power=9;
-            if(p.bike){
-                if(p.label.equals("Cub 50")){top=12;turnRate=2.9f;power=7;}
-                else if(p.label.startsWith("Wave Alpha")){top=18;turnRate=2.5f;power=9;}
-                else if(p.label.equals("Exciter")){top=23;turnRate=2.3f;power=12;}
-                else if(p.label.equals("Air Blade")){top=20;turnRate=2.15f;power=11;}
-                else {top=16;turnRate=2.65f;power=8;}
-                if(story.tuned){top+=3;power+=2;}
-            }
-            float acc=throttle*(speed*throttle<0?17:power)-speed*(abs(throttle)<.1f?.86f:.32f);
-            speed=brake?signum(speed)*max(0,abs(speed)-dt*27):clamp(speed+acc*dt,-7,top);
-            filteredSteer+=(steer-filteredSteer)*(1-(float)exp(-12*dt));
-            p.a+=filteredSteer*clamp(speed/3,-1,1)*dt*turnRate;
+            p.a+=steering(dt,motor(dt,26));
+            follow(dt);
         }
-        if(!walking()&&!looking&&abs(speed)>.5f)orbit=(float)atan2(sin(orbit),cos(orbit))*max(0,1-4*dt);
         float x=p.x+(float)sin(p.a)*dt*speed,z=p.z+(float)cos(p.a)*dt*speed;
         if(!blocked(x,z,p)){p.x=x;p.z=z;}
         else if(walking()&&abs(x-p.x)>.00001f&&!blocked(x,p.z,p))p.x=x;

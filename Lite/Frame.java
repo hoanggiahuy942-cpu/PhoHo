@@ -29,6 +29,8 @@ final class Frame {
     private final Mesh foot;
     Frame(Game game){
         this.game=game;
+        for(int i=0;i<8;i++)terrace[i]=game.meshes.get("Nha"+i);
+        for(int i=0;i<12;i++)shops[i]=game.meshes.get("Front"+i);
         namLeg=game.meshes.get("LegNam");leg=game.meshes.get("Leg");foot=game.meshes.get("ArmFoot");
         for(int i=5;i<9;i++){
             shirts[i]=game.meshes.get("Swim"+(i-5));sleeves[i]=game.meshes.get("ArmBeach");
@@ -67,7 +69,7 @@ final class Frame {
         transforms[i+8]=(cloth>>16)/255f;transforms[i+9]=((cloth>>8)&255)/255f;
         transforms[i+10]=(cloth&255)/255f;transforms[i+11]=0;
         // Các chi và bánh xe đều quay quanh trục X cục bộ.
-        if(mesh==leg||mesh==namLeg||mesh.name.startsWith("Arm")||mesh.name.startsWith("Tire")){transforms[i+6]=(float)sin(swing);transforms[i+7]=(float)cos(swing);}
+        if(mesh.name.startsWith("Leg")||mesh.name.startsWith("Arm")||mesh.name.startsWith("Tire")){transforms[i+6]=(float)sin(swing);transforms[i+7]=(float)cos(swing);}
     }
     private void actor(float x,float z,float a,float swing,boolean bike,int color){
         actor(x,z,a,swing,bike,color,-1);
@@ -92,12 +94,14 @@ final class Frame {
         }
         boolean local=color>0&&color<=4;
         int face=bike||color==4?3:role==Story.SELL?2:id&1;
-        add(local?locals[face]:shirts[color],x,y,z,a,0,1,1);
+        float breath=bike?0:.006f*(float)sin(phase)+.039f*abs(swing);
+        if(festival&&!bike)y+=.12f;
+        add(local?locals[face]:festival?game.meshes.get("TetNam"):shirts[color],x,y+breath,z,a,0,1,1);
         float dx=(float)cos(a),dz=-(float)sin(a);
         for(int i=-1;i<=1;i+=2){
             if(bike){
-                add(game.meshes.get(color==0?"RideLegNam":"RideLegNPC"),x+i*.216f*dx,y+.84f,z+i*.216f*dz,a,0,1,1);
-                add(game.meshes.get(color==0?"RideArmNam":"RideArmNPC"),x+i*.225f*dx,y+1.32f,z+i*.225f*dz,a,0,1,1);
+                add(game.meshes.get(festival?"TetLeg":color==0?"RideLegNam":"RideLegNPC"),x+i*.216f*dx,y+.84f,z+i*.216f*dz,a,0,1,1);
+                add(game.meshes.get(festival?"TetArm":color==0?"RideArmNam":"RideArmNPC"),x+i*.225f*dx,y+1.32f,z+i*.225f*dz,a,0,1,1);
                 continue;
             }
             float arm=-i*swing;
@@ -113,8 +117,8 @@ final class Frame {
             if(startled)arm=-2.23f+i*.29f;
             if(color==0&&i==1&&st.reach>0)arm=-1.61f*(float)sin(st.reach*PI/.48f);
             float width=color==0?.212f:color>=5?.217f:.212f;
-            add(color==0?namLeg:color>=5?foot:leg,x+i*.093f*dx,y+.84f,z+i*.093f*dz,a,i*swing,1,1);
-            add(color==0&&i<0?game.meshes.get("ArmFree"):sleeves[color],x+i*width*dx,y+1.32f,z+i*width*dz,a,arm,1,1);
+            add(color==0?namLeg:color>=5?foot:hypot(cx-x,cz-z)>13?leg:game.meshes.get(face==0?"LegWoman":"LegDenim"),x+i*.093f*dx,y+.84f,z+i*.093f*dz,a,i*swing,1,1);
+            add(color==0&&i<0?game.meshes.get("ArmFree"):sleeves[color],x+i*width*dx,y+1.32f+breath,z+i*width*dz,a,arm,1,1);
         }
         if(bike&&bank!=0){
             // Cùng góc nghiêng từ mặt đường cho cả thân, tay, chân và xe.
@@ -149,7 +153,7 @@ final class Frame {
         Mesh body=mesh;
         if(lod)body=game.meshes.get(bike?"MotoFar":"AutoFar");
         else if(bike&&streetBikes[seat]!=null){
-            if(game.showroom||(moving&&mesh==game.active.mesh&&x==game.active.x&&z==game.active.z)||dx*dx+dz*dz<(low?12:30)){
+            if(game.showroom||(moving&&mesh==game.active.mesh&&(metro||x==game.active.x&&z==game.active.z))||dx*dx+dz*dz<(low?12:30)){
                 boolean blade=seat==4;
                 float axle=blade?.645f:.6125f,r=blade?.264f:.286f;
                 float s=(float)sin(a),c=(float)cos(a);
@@ -229,9 +233,131 @@ final class Frame {
         Object3d car=q.vehicle;
         if(visible(car.x,car.z,3,60))parked(car,minimum);
     }
+    boolean festival,metro;
+    Metro network;
+    private final Mesh upload=new Mesh("Hanoi",200,0);
+    java.nio.ByteBuffer city;
+    int revision;
+    int flowersAt,flowerCount;
+    float focus,velocity;
+    final Mesh[] terrace=new Mesh[8],shops=new Mesh[12];
+
+    private void journey(Object3d p,boolean low){
+        Journey t=game.trip;
+        network=t.map;
+        float x=p.x-(metro?network.mx:0),z=p.z-(metro?network.mz:0);
+        float a=game.orbit+(festival?.16f:1)*p.a+(t.camera==2?(float)PI:0);
+        float d=t.camera==1?3.55f:t.camera==3?6.1f:t.camera==4?2.72f:4.18f;
+        if(!p.bike)d+=2.6f;
+        cy=(t.camera==1?.64f:t.camera==3?4.05f:t.camera==4?1.73f:festival?1.65f:2.36f)
+                +game.tilt*.54f+(p.bike?0:.72f);
+        s=(float)sin(a);c=(float)cos(a);
+        if(festival&&abs(s)>.01f)d=min(d,(2.96f+signum(s)*x)/abs(s));
+        if(metro)d=network.camera(p.x,p.z,s,c,d);
+        cx=x-s*d;cz=z-c*d;
+        float dy=cy-(t.camera==4?1.41f:1.12f);
+        float l=(float)hypot(d,dy);
+        down=dy/l;horizontal=d/l;focus=l;
+        velocity=min(1,abs(game.speed)/14);
+        focal=(t.camera==1?1.63f:1.87f)-.13f*velocity;
+        if(festival)alley(z,low);else district(x,z,low);
+        vehicle(p.mesh,x,z,p.a,p.bike,true,game.brake||game.speed*game.throttle<0,t.bank,low,p.roll);
+        if(p.bike)actor(x,z,p.a,0,true,0);
+        if(festival){
+            add(game.meshes.get("Qua"),x,.045f,z,p.a,0,1,1);
+            transforms[(count-1)*STRIDE+11]=t.bank;
+            fx.petals(game.time,x,z,low);
+            // Dãy lệnh liền nhau dùng chung hình học, một lần vẽ trên ES3.
+            flowersAt=count;
+            int j=(int)(z/6);
+            for(int k=j-4;k<=j+4;k++)for(int i=-1;i<=1;i+=2){
+                float u=i*2.82f,v=k*6+(i>0?1.25f:5.53f);
+                if(visible(u,v,1.1f,low?14:22))add(game.meshes.get("Mai"),u,.05f,v,0,0,1,1);
+            }
+            flowerCount=count-flowersAt;
+        }else fx.weather(game.time,low);
+    }
+    private void alley(float z,boolean low){
+        add(game.meshes.get("Lane"),0,0,z,0,0,1,1);
+        int j=(int)floor(z/6);
+        for(int k=j-6;k<=j+6;k++)for(int i=-1;i<=1;i+=2){
+            float v=k*6+3,u=i*4,a=-1.5707963f*i;
+            if(!visible(u,v,5,low?28:36))continue;
+            add(terrace[(k+(i<0?0:2))&7],u,0,v,a,0,1,1);
+            if(!visible(i*3,v,2.05f,low?13:20))continue;
+            if((k+i+3)%3==0){
+                add(game.meshes.get("Banh"),i*2.92f,.05f,v,a,0,1,1);
+                actor(i*3.6f,v,a,0,false,1,Market.FIRST);
+            }else if((k+i)%4==0)add(streetBikes[1],i*2.79f,.05f,v,.29f*i,0,1,1);
+        }
+        int span=(int)floor(z/9);
+        for(int k=span-4;k<=span+4;k++){
+            float v=5+k*9;
+            if(!visible(0,v,4,low?24:34))continue;
+            add(game.meshes.get("PhoTet"),0,0,v,0,0,1,1);
+            if(k%3==0)add(game.meshes.get(k%6==0?"Chuc":"Cho"),0,0,v+5,0,0,1,1);
+            for(int b=-2;b<=2;b++){
+                float x=b*1.3f;
+                fx.quad(x,4.14f+9*((float)cosh(x/9)-1),v-.23f,.78f,.79f,0xff4b09,.44f,false);
+            }
+        }
+        for(int k=game.trip.next;k<Journey.LUCK.length;k++){
+            float v=Journey.checkpoint(k),u=Journey.LUCK[k];
+            if(!visible(u,v,1,30))continue;
+            add(game.meshes.get("Loc"),u,.09f*(float)sin(game.time*4),v,game.time*2,0,1,1);
+            fx.quad(u,.88f,v-.13f,.63f,.68f,0xffba15,.92f,false);
+        }
+    }
+    // Nhà OSM dùng chung bộ đệm với đường. Thêm mặt tiền mô phỏng vào chỗ trống.
+    private void district(float x,float z,boolean low){
+        Metro m=network;
+        add(game.meshes.get("Dat"),0,0,0,0,0,1,1);
+        // Chụp dữ liệu ô dưới khóa renderer để luồng mô phỏng đổi ô an toàn.
+        if(revision!=m.serial){
+            if(city==null)city=java.nio.ByteBuffer.allocateDirect(m.ground.capacity());
+            city.clear();city.put(m.ground);m.ground.rewind();city.flip();
+            revision=m.serial;upload.count=m.terrain.count;
+        }
+        add(upload,0,0,0,0,0,1,1);
+        for(Metro.Commuter v:m.traffic){
+            if(v.remaining<0)continue;
+            float u=v.x-m.mx+v.uz*1.03f,k=v.z-m.mz-v.ux*1.03f;
+            if(!visible(u,k,2.4f,low?31:48))continue;
+            boolean bike=v.vehicle!=0;
+            vehicle(game.meshes.get(bike?(v.vehicle==1?"Scooter1":"Scooter4"):"Car1"),u,k,v.heading,
+                bike,true,v.braking,0,low,v.roll);
+            if(bike&&seat!=0&&hypot(cx-u,cz-k)<(low?17:29))actor(u,k,v.heading,0,true,1);
+        }
+        int people=0,trees=0;
+        for(int i=0;i<m.lots&&count<(low?84:175);i++){
+            float u=m.bx[i]-m.mx,v=m.bz[i]-m.mz;
+            float d=(u-x)*(u-x)+(v-z)*(v-z);
+            if(!visible(u,v,5,low?53:80))continue;
+            float a=m.angle[i],sx=(float)sin(a),sz=(float)cos(a);
+            int id=m.kind[i];
+            if(id<0){
+                if(trees++<34&&d>6)add(d<215?game.meshes.get("Tree0"):treeLOD[i%3],u,0,v,a,0,1,1);
+                continue;
+            }
+            add(game.meshes.get("Toa"),u,0,v,a,0,6.7f,5.9f);
+            transforms[(count-1)*STRIDE+8]=m.levels[i];
+            if(d>(low?22*22:36*36))continue;
+            add(shops[id],u+sx*2.96f,.02f,v+sz*2.96f,a,0,.958f,1);
+            if(d>21*21)continue;
+            if((id%4)==1)add(streetBikes[4],u+sx*4,.04f,v+sz*4,a+1.2f,0,1,1);
+            else if(people++<4){
+                float path=(float)sin(game.time*.83f+i);
+                actor(u+sx*4+sz*path,v+sz*4-sx*path,a+(cos(game.time*.83f+i)>0?1.57f:-1.57f),
+                        .34f*(float)sin(game.time*6+i),false,1+i%3);
+            }
+        }
+    }
     void build(float ratio,boolean minimum){
         aspect=ratio;count=triangles=fx.size=0;dusk=game.dusk;day=game.daylight;
         Object3d p=game.active;
+        festival=game.trip.active&&game.trip.tet;metro=game.trip.active&&!festival;
+        flowersAt=-1;flowerCount=0;
+        if(game.trip.active){journey(p,minimum);return;}
         if(game.showroom){
             float a=game.azimuth;
             down=(float)sin(game.elevation);horizontal=(float)cos(game.elevation);

@@ -105,9 +105,11 @@ add('Shade',shadow(),512)
 import market
 market.bake(add)
 cast.bake(add)
+import festival
+festival.bake(add)
 bikes.bake(add)
 for suffix in ('Nam','NPC'):
-    add('RideLeg'+suffix,cast.riding_leg(suffix=='Nam'),2048)
+    if suffix=='NPC':add('RideLeg'+suffix,cast.riding_leg(suffix=='Nam'),2048)
     add('RideArm'+suffix,cast.riding_arm(suffix=='Nam'),2048)
 # Tùy chọn thay quầy đã chuyển đổi bằng Blender, không đóng gói GLB gốc.
 for k in range(3):

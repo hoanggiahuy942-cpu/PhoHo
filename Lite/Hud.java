@@ -12,6 +12,7 @@ import static java.lang.Math.*;
 final class Hud extends View implements Runnable {
     static final int INK=0xff101b29,GOLD=0xffffc557,MINT=0xff61f5d2,WHITE=0xfffff9e9;
     final Game game;
+    Runnable onSearch;
     final Story story;
     final StreetRenderer renderer;
     final GLSurfaceView scene;
@@ -126,8 +127,7 @@ final class Hud extends View implements Runnable {
                 game.elevation=Game.clamp(game.elevation+(y-lookY)*1.25f/h,.042f,.63f);
                 lookX=x;lookY=y;return;
             }
-            game.orbit-=(x-lookX)*4/w;
-            game.tilt=Game.clamp(game.tilt+(y-lookY)*6/h,-1.1f,4);
+            game.drag(-(x-lookX)*6.283185f/w,(y-lookY)*4/h);
             lookX=x;lookY=y;
         }
     }
@@ -184,6 +184,36 @@ final class Hud extends View implements Runnable {
                 }
             }
             return true;
+        }
+        Journey trip=game.trip;
+        if(trip.active){
+            if(trip.places){
+                if(y<73&&x>w-176){if(onSearch!=null)onSearch.run();return true;}
+                if(y<74&&x<170){trip.leave();clear();return true;}
+                int k=placeHit(x,y);
+                if(k>=0){trip.begin(k);clear();}
+                return true;
+            }
+            if(x<95&&y<70){trip.leave();clear();return true;}
+            if(trip.finished){
+                if(y>h*.53f&&y<h*.72f){if(x<w*.5f)trip.leave();else trip.begin(0);clear();}
+                return true;
+            }
+            if(y<76&&x>w-76){pause(true);return true;}
+            if(y<77&&x>w-144){trip.camera=(trip.camera+1)%5;game.tilt=game.orbit=0;clear();return true;}
+            if(!trip.tet&&y<78&&x<232){trip.places=true;game.speed=0;clear();return true;}
+            if(x>w-110&&y>=78&&y<135){trip.clean=!trip.clean;clear();return true;}
+            if(x>w-250&&y>=h-122){
+                if(x>w-104){if(gas<0)gas=id;}
+                else if(x>w-187){if(stopPedal<0)stopPedal=id;}
+                else if(reverse<0)reverse=id;
+                pedals();
+            }else if(x<186&&y>h-180&&joy<0){joy=id;move(id,x,y);}
+            else if(look<0){look=id;lookX=x;lookY=y;game.looking=true;}
+            return true;
+        }
+        if(trip.available()&&y>82&&y<135&&x>w-404&&x<w-200){
+            clear();trip.open(x<w-305);return true;
         }
         if(game.showroom){
             if(x<142&&y<77){game.closeGarage(false);clear();}
@@ -450,6 +480,7 @@ final class Hud extends View implements Runnable {
             pedal(c,w-60,74,92,"GA",MINT,gas>=0);
             pedal(c,w-145,68,75,"PHANH",0xffff8270,stopPedal>=0);
             pedal(c,w-218,54,63,"LÙI",GOLD,reverse>=0);
+            if(game.trip.active)return;
             plate(c,w-248,h-172,80,44,22,0xe4131a29);
             center(c,"XUỐNG",w-208,h-150,13,GOLD);
         }else{
@@ -528,6 +559,89 @@ final class Hud extends View implements Runnable {
             if(primary)chevron(c,rect.right-16,rect.centerY(),4,INK);
         }
     }
+    // Bản đồ xoay theo hướng xe. Vẽ đúng trục của các đoạn đường đã nạp.
+    private void streetMap(Canvas c,Metro m){
+        Game.Object3d p=game.active;
+        float s=(float)sin(p.a),cs=(float)cos(p.a);
+        c.save();c.translate(0,42);
+        dot(c,78,75,53,0xb309111d);c.clipPath(mask);c.drawColor(0xd9142e38);
+        for(int i=0;i<m.count;i++){
+            float ux=m.x[i]-p.x,uz=m.z[i]-p.z;
+            if(ux*ux+uz*uz>121*121)continue;
+            float x=78+.68f*(ux*cs-uz*s),y=75-.68f*(uz*cs+ux*s);
+            float d=.68f*m.len[i];
+            line(c,x,y,x+d*(m.dx[i]*cs-m.dz[i]*s),y-d*(m.dz[i]*cs+m.dx[i]*s),
+                 max(1,m.width[i]*.68f),i==m.current?GOLD:0xff788e91);
+        }
+        dot(c,78,75,6,INK);dot(c,78,75,4,MINT);
+        line(c,78,71,78,62,2,MINT);
+        c.restore();
+    }
+    int placeHit(float x,float y){
+        int col=(int)((x-24)/((w-48)/3)),row=(int)((y-73)/((h-108)/6));
+        if(x<24||y<73||col>=3||row>=6)return -1;
+        return row*3+col;
+    }
+    void journey(Canvas c){
+        Journey tr=game.trip;
+        wash(c,topShade,0,0,w,120);
+        if(tr.places){
+            c.drawColor(0xea0c1724);
+            plate(c,24,20,110,36,18,0xff203a49);center(c,"VỀ HỒ",79,38,12,WHITE);
+            left(c,"HÀ NỘI    /    CHỌN ĐIỂM XUẤT PHÁT",156,38,17,GOLD);
+            plate(c,w-164,20,138,36,18,0xff265361);center(c,"TÌM TÊN ĐƯỜNG",w-95,38,13,MINT);
+            for(int k=0;k<Metro.NAMES.length;k++){
+                float x=24+k%3*((w-48)/3),dy=(h-108)/6,y=73+k/3*dy;
+                plate(c,x,y,(w-48)/3-8,dy-7,12,k==tr.place?GOLD:0xff233747);
+                left(c,Metro.NAMES[k],x+18,y+dy*.5f-3,15,k==tr.place?INK:WHITE);
+                chevron(c,x+(w-48)/3-27,y+dy*.5f-3,5,k==tr.place?INK:MINT);
+            }
+            center(c,"© OpenStreetMap contributors    •    ODbL 1.0",w/2,h-19,11,WHITE);
+            return;
+        }
+        plate(c,16,17,65,34,17,0xca101b29);center(c,"VỀ HỒ",48,34,11,WHITE);
+        int km=min(100,round(abs(game.speed)*3.6f));
+        if(tr.tet){
+            star(c,102,34,GOLD);left(c,speedDigits[tr.hits]+" / 8",117,34,14,WHITE);
+            float ww=(w-393)/20f;
+            for(int k=0;k<20;k++){
+                float x=169+k*ww,r=Game.clamp(20*game.active.z/Journey.FINISH-k,0,1);
+                plate(c,x,31,ww-3,5,2,0x90213141);
+                if(r>0)plate(c,x,31,(ww-3)*r,5,2,k<6?WHITE:k<11?GOLD:k<16?0xffee6548:MINT);
+            }
+            if(game.active.z<5&&!tr.clean)center(c,"Lái qua các bao lì xì đỏ",w*.5f,70,14,WHITE);
+            else if(game.messageTime>0&&!tr.clean)center(c,game.message,w*.5f,73,14,GOLD);
+        }else{
+            plate(c,91,17,130,34,17,0xe11b303e);center(c,"ĐỔI ĐỊA ĐIỂM",156,34,11,MINT);
+            String name=tr.map.names[tr.map.title[tr.map.current]];
+            if(name.length()>33)name=name.substring(0,32)+"…";
+            left(c,name,233,34,13,WHITE);
+            if(!tr.clean)streetMap(c,tr.map);
+            center(c,"© OpenStreetMap contributors",w*.5f,h-18,10,WHITE);
+        }
+        right(c,speedDigits[km]+" km/h",w-144,34,14,WHITE);
+        dot(c,w-99,34,20,0xca101b29);center(c,"C"+(1+tr.camera),w-99,34,13,GOLD);
+        dot(c,w-42,34,20,0xca101b29);center(c,"II",w-42,34,16,WHITE);
+        plate(c,w-96,83,77,32,16,0x99101b29);center(c,tr.clean?"HIỆN NÚT":"ẨN NÚT",w-57,99,10,WHITE);
+        if(!tr.clean){
+            controls(c);
+            if(renderer.performance.fps>0){
+                int hz=renderer.performance.fps;
+                if(lastRate!=hz){lastRate=hz;rate=hz+" FPS";}
+                plate(c,25,tr.tet?61:174,58,19,10,0xbb101b29);
+                center(c,rate,54,tr.tet?70:183,10,hz>=55?MINT:GOLD);
+            }
+        }
+        if(tr.finished){
+            c.drawColor(0x90101b29);plate(c,w/2-193,h*.5f-99,386,198,24,0xf6101b29);
+            center(c,"LỘC ĐẦU XUÂN",w*.5f,h*.5f-58,22,GOLD);
+            center(c,tr.hits+" / 8 bao lì xì     •     +"+(20+8*tr.hits)+".000 ₫",w*.5f,h*.5f-14,16,WHITE);
+            for(int i=-1;i<=1;i+=2){
+                plate(c,w*.5f+i*86-76,h*.5f+25,152,47,19,i<0?0xff2a4054:GOLD);
+                center(c,i<0?"VỀ HỒ":"CHẠY LẠI",w*.5f+i*86,h*.5f+48,14,i<0?WHITE:INK);
+            }
+        }
+    }
     void dashboard(Canvas c){
         float cx=w*.5f,cy=h-53;
         int km=min(100,round(abs(game.speed)*3.6f));
@@ -556,6 +670,7 @@ final class Hud extends View implements Runnable {
         if(home||game.paused){menu(c);c.restore();return;}
         if(story.panel==Story.MAP){atlas(c);c.restore();return;}
         if(story.panel!=0){dialogue(c);c.restore();return;}
+        if(game.trip.active){journey(c);c.restore();return;}
         if(game.showroom){garage(c);c.restore();return;}
         if(game.vista){
             plate(c,19,h-61,122,39,19,0xb2131d29);
@@ -623,6 +738,10 @@ final class Hud extends View implements Runnable {
         if(!game.beach&&!game.old){
             plate(c,w-396,26,88,36,18,0xe2142334);
             center(c,"PHỐ CỔ",w-352,44,13,GOLD);
+        }
+        if(game.trip.available()){
+            plate(c,w-396,90,88,36,18,0xf8ab2822);center(c,"PHỐ TẾT",w-352,108,13,WHITE);
+            plate(c,w-300,90,99,36,18,0xf0101b29);center(c,"HÀ NỘI",w-251,108,13,MINT);
         }
         if(game.old){
             plate(c,w-300,71,220,39,12,0xd2101b29);
