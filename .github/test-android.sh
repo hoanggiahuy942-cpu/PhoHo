@@ -4,7 +4,8 @@ set -euo pipefail
 pkg="$1"
 apk="$2"
 adb wait-for-device
-adb shell wm size 720x1280
+adb shell wm size 640x1280
+adb shell wm size
 adb shell input keyevent KEYCODE_WAKEUP
 adb shell wm dismiss-keyguard
 adb install -r "$apk"
@@ -21,8 +22,16 @@ for i in {1..50}; do
 done
 sleep 2
 adb exec-out screencap -p > "$pkg.png"
-adb shell input tap 92 55
-sleep 3
+grep 'PHOHO_PLAYABLE' /tmp/start.log
+# Đợi máy ảo vẽ xong sau khi chạm. Một khung hình phần mềm có thể tốn vài giây.
+adb shell input touchscreen swipe 103 55 103 55 180
+for i in {1..20}; do
+    sleep 1
+    adb logcat -d -s godot > /tmp/menu.log
+    if grep -q 'PHOHO_MENU true' /tmp/menu.log; then break; fi
+done
+grep 'PHOHO_MENU true' /tmp/menu.log
+sleep 6
 adb exec-out screencap -p > "$pkg-menu.png"
 adb shell pidof "$pkg"
 python3 - "$pkg" <<'PY'

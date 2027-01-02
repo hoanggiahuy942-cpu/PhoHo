@@ -59,6 +59,7 @@ func clear_inputs():
 func toggle():
     clear_inputs()
     menu=!menu
+    print("PHOHO_MENU ",menu)
     get_tree().paused=menu
     search.visible=menu
     search.clear()
