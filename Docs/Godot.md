@@ -1,13 +1,13 @@
 # Phố Hồ · Hồ Gươm trên Android
 
-[Bản thử nghiệm 0.14.1](https://github.com/hoanggiahuy942-cpu/PhoHo/releases/tag/godot-0.14.1) dùng Godot 4.7.2, cho Android ARM64 và máy ảo x86_64. Cả hai APK có tên gói riêng để giữ lại dữ liệu 0.14.
+[Bản thử nghiệm 0.14.1](https://github.com/hoanggiahuy942-cpu/PhoHo/releases/tag/godot-0.14.1) dùng Godot 4.7.2, cho Android ARM64 và máy ảo x86_64. Mỗi APK có tên gói riêng để giữ lại dữ liệu 0.14. Chỉ bản vượt qua kiểm tra hình ảnh và cảm ứng trên máy ảo Android 12 mới được đưa vào Release.
 
 | Tệp | Biểu tượng trên máy | Đồ họa |
 | --- | --- | --- |
 | PhoHo-Godot.apk | Phố Hồ GL 0.14.1 | OpenGL ES 3, ưu tiên cho Vivo Y21. Tắt bóng đổ ở mức Tiết kiệm. |
 | PhoHo-Vulkan.apk | Phố Hồ VK 0.14.1 | Vulkan Mobile, giữ bóng ở gần. Chọn Điện ảnh nếu tốc độ và nhiệt độ cho phép. |
 
-Sau biểu tượng, màn hình tải hiển thị B01 (mở cảnh), B02 (đọc mô hình), B03 (dựng quảng trường) và B04 (bật điều khiển). Khi báo lỗi hãy ghi mã và bấm Thử lại. Nếu máy đen ngay trước B01, thử bản còn lại và giữ nguyên dữ liệu bản cũ. Cài đặt riêng không tự chuyển dữ liệu.
+Sau biểu tượng, màn hình tải hiển thị B01 (mở cảnh), B02 (đọc mô hình), B03 (dựng quảng trường) và B04 (bật điều khiển). Khi báo lỗi hãy ghi mã và bấm Thử lại. Nếu máy đen ngay trước B01, thử bản GL nếu đang dùng Vulkan và giữ nguyên dữ liệu bản cũ. Cài đặt riêng không tự chuyển dữ liệu.
 
 Quảng trường mở trước. Mạng đường chỉ nạp khi chọn một địa điểm OSM và Phố Tết chỉ được dựng khi vào chặng. GL dùng thuộc tính đỉnh số thực để giữ màu, UV và mã vật liệu. Vulkan dùng RGBA8. Hai bản dùng chung vật liệu tĩnh, chỉ cấp bản riêng cho các bộ phận cần đổi màu, uốn khớp hoặc điều khiển đèn.
 

@@ -80,6 +80,12 @@ jobs:
             dist/PhoHo-Vulkan.apk
             dist/SHA256SUMS
   android12:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {api: gles, file: PhoHo-Godot.apk, gpu: swangle}
+          - {api: vk, file: PhoHo-Vulkan.apk, gpu: swiftshader_indirect}
     needs: build
     runs-on: ubuntu-latest
     timeout-minutes: 14
@@ -103,19 +109,24 @@ jobs:
           api-level: 31
           arch: x86_64
           target: google_apis
-          ram-size: 3072M
-          emulator-options: -no-window -gpu swangle -feature Vulkan -noaudio -no-boot-anim -no-snapshot -camera-back none
-          script: |
-            bash .github/test-android.sh vn.phoho.mobile.gles PhoHo-Godot.apk
-            bash .github/test-android.sh vn.phoho.mobile.vk PhoHo-Vulkan.apk
+          ram-size: 4096M
+          emulator-options: -no-window -gpu ${{ matrix.gpu }} -feature Vulkan -noaudio -no-boot-anim -no-snapshot -camera-back none
+          script: bash .github/test-android.sh vn.phoho.mobile.${{ matrix.api }} ${{ matrix.file }}
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: android12-screens
+          name: android12-screens-${{ matrix.api }}
           path: vn.phoho.mobile.*.png
+      - name: Record digest only after image and input tests pass
+        run: sha256sum ${{ matrix.file }} > ${{ matrix.api }}.passed
+      - uses: actions/upload-artifact@v4
+        with:
+          name: passed-${{ matrix.api }}
+          path: ${{ matrix.api }}.passed
+          if-no-files-found: error
   publish:
-    if: github.ref == 'refs/heads/main'
-    needs: android12
+    if: "!cancelled() && needs.build.result == 'success' && github.ref == 'refs/heads/main'"
+    needs: [build, android12]
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -123,11 +134,26 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           name: godot-mobile
-      - name: Publish the first passing 0.14.1 build
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: passed-*
+          merge-multiple: true
+      - name: Only release Android 12 tested variants
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          set -euo pipefail
           sha256sum -c SHA256SUMS
+          test -s gles.passed
+          sha256sum -c gles.passed
+          files=(PhoHo-Godot.apk)
+          notes='Android 11+, ARM64. Trên Vivo Y21, thử PhoHo-Godot.apk (OpenGL ES 3) trước. Màn hình B01 đến B04 báo tiến độ. Vào HÀ NỘI để đổi Tiết kiệm / Điện ảnh. Cài song song với 0.14, lưu riêng.'
+          if [[ -s vk.passed ]]; then
+            sha256sum -c vk.passed
+            files+=(PhoHo-Vulkan.apk)
+            notes="$notes PhoHo-Vulkan.apk dành cho máy hỗ trợ Vulkan Mobile."
+          fi
+          sha256sum "${files[@]}" > SHA256SUMS
           if ! gh release view godot-0.14.1 -R "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
-            gh release create godot-0.14.1 -R "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease --title 'Phố Hồ • Hồ Gươm 0.14.1' --notes 'Android 11+, ARM64. Tải PhoHo-Godot.apk (GL, OpenGL ES 3) trước trên Vivo Y21. PhoHo-Vulkan.apk (VK) dùng Godot Mobile nếu máy hỗ trợ. Hai bản cùng có màn hình báo tiến độ, mở quảng trường trước, chỉ nạp mạng đường khi chọn địa điểm. Vào HÀ NỘI để đổi Tiết kiệm / Điện ảnh. Cài song song với 0.14, dữ liệu lưu riêng. OSM © OpenStreetMap contributors, ODbL 1.0.' PhoHo-Godot.apk PhoHo-Vulkan.apk SHA256SUMS
+            gh release create godot-0.14.1 -R "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease --title 'Phố Hồ • Hồ Gươm 0.14.1' --notes "$notes OSM © OpenStreetMap contributors, ODbL 1.0." "${files[@]}" SHA256SUMS
           fi

@@ -13,16 +13,17 @@ adb logcat -c
 activity="$(adb shell cmd package resolve-activity --brief "$pkg" | tail -1 | tr -d '\r')"
 echo "Starting $activity"
 adb shell am start -W -n "$activity"
-trap 'adb logcat -d -t 1500 | grep -Ei "godot|PHOHO|fatal exception|fatal signal|AndroidRuntime" | tail -100 || true' EXIT
-for i in {1..50}; do
+trap 'adb logcat -d | grep -Ei "godot|PHOHO|fatal exception|fatal signal|AndroidRuntime" | tail -100 || true' EXIT
+for i in {1..78}; do
     sleep 2
     adb shell pidof "$pkg" >/dev/null
-    adb logcat -d -s godot > /tmp/start.log
+    adb logcat -d -s godot >> /tmp/start.log
     if grep -q 'PHOHO_PLAYABLE' /tmp/start.log; then break; fi
 done
 sleep 2
 adb exec-out screencap -p > "$pkg.png"
-grep 'PHOHO_PLAYABLE' /tmp/start.log
+grep -m1 'PHOHO_PLAYABLE' /tmp/start.log
+if [[ $pkg == *.vk ]]; then grep -m1 'PHOHO_PLAYABLE mobile' /tmp/start.log; fi
 # Đợi máy ảo vẽ xong sau khi chạm. Một khung hình phần mềm có thể tốn vài giây.
 adb shell input touchscreen swipe 103 55 103 55 180
 for i in {1..20}; do

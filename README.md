@@ -2,7 +2,7 @@
 
 **[Tải APK OpenGL ES 0.14.1 cho Android ARM64](https://github.com/hoanggiahuy942-cpu/PhoHo/releases/download/godot-0.14.1/PhoHo-Godot.apk)** · [Trang phát hành và SHA-256](https://github.com/hoanggiahuy942-cpu/PhoHo/releases/tag/godot-0.14.1) · [Hướng dẫn](Docs/Godot.md)
 
-Trên Vivo Y21, thử **Phố Hồ GL 0.14.1** trước. [Bản Vulkan 0.14.1](https://github.com/hoanggiahuy942-cpu/PhoHo/releases/download/godot-0.14.1/PhoHo-Vulkan.apk) có tên **Phố Hồ VK 0.14.1**. Có thể cài cả hai cùng bản cũ, dữ liệu lưu tách biệt. Lần đầu mở mặc định là Tiết kiệm. Khi tải, mã B01 đến B04 cho biết bước đang thực hiện.
+Trên Vivo Y21, thử **Phố Hồ GL 0.14.1** trước. Bản Vulkan được kiểm tra riêng và chỉ kèm theo khi vượt qua kiểm tra Android 12. Các bản cài song song với bản cũ, dữ liệu lưu tách biệt. Lần đầu mở mặc định là Tiết kiệm. Khi tải, mã B01 đến B04 cho biết bước đang thực hiện.
 
 Mở game để đến **quảng trường Đông Kinh Nghĩa Thục**. Kéo cần bên trái để đi, giữ thêm **CHẠY** để chạy. Vuốt vùng trống để xoay góc nhìn. Đi vòng qua đài phun nước, chào người qua đường hoặc quay lại phía hàng cây để ra bờ Hồ Gươm. Nhấn **LÊN XE** cạnh xe máy màu xanh. Phanh trước khi xuống hoặc đổi xe.
 
