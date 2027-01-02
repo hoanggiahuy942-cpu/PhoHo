@@ -108,7 +108,7 @@ namespace PhoHo
             paint = new Material(Resources.Load<Shader>("Street")) { enableInstancing=true };
             carPaint = new Material(Resources.Load<Shader>("ClearCoat"));
 #if UNITY56_PORT
-            view.hdr=false;
+            view.allowHDR=false;
             view.renderingPath=RenderingPath.Forward;
 #else
             var pipelineCamera=view.GetUniversalAdditionalCameraData();

@@ -15,5 +15,5 @@ $src=Get-ChildItem Assets/Scripts/*.cs | ForEach-Object { $_.FullName }
 $game='build/Unity56/Assets/Plugins/PhoHo.dll'
 & $csc @common /define:UNITY56_PORT /optimize+ "/out:$game" @src
 if($LASTEXITCODE){throw 'Compiler rejected game code for Unity 5.6'}
-& $csc @common "/r:$managed/UnityEditor.dll" "/r:$game" /out:build/EditorTest.dll Unity5/Build56.cs
+& $csc @common "/r:$managed/UnityEditor.dll" "/r:$game" /out:build/EditorTest.dll Unity5/Build56.cs Unity5/Start56.cs
 if($LASTEXITCODE){throw 'Compiler rejected Unity 5.6 build script'}

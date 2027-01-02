@@ -11,6 +11,9 @@ for folder in (resources, project / "Assets/Plugins", project / "Assets/Editor",
     folder.mkdir(parents=True, exist_ok=True)
 
 data = json.loads((source / "city.json").read_text(encoding="utf8"))
+data["meshes"].append(json.loads((root / "Unity5/Cart.json").read_text(encoding="utf8")))
+data["items"].append(dict(name="HanhCart", x=-52.1, y=.055, z=33.45, angle=0., kind="static", label="Cô Hạnh"))
+data["walls"].append(dict(x=-52.1, z=33.45, w=.74, d=1.50))
 # Unity 5 chỉ có chỉ mục 16 bit. Tách theo tam giác trước khi bung màu mặt.
 parts = []
 for mesh in data["meshes"]:
@@ -42,5 +45,8 @@ for name, mode in (("Street",0),("ClearCoat",1),("PlayerSurface",2)):
     (resources / (name+".shader")).write_text(shader.replace("PHO_MODE",str(mode)).replace("PHO_NAME",name),encoding="utf8")
 shutil.copy2(root / "Unity5/Sunset.shader", resources)
 shutil.copy2(root / "Unity5/Build56.cs",project / "Assets/Editor")
+shutil.copy2(root / "Unity5/Start56.cs",project / "Assets")
+shutil.copy2(root / "Art/Font-license.txt",project)
+shutil.copy2(root / "Unity5/README.md",project)
 (project / "ProjectSettings/ProjectVersion.txt").write_text("m_EditorVersion: 5.6.7f1\n",encoding="utf8")
 print(len(parts),"meshes",len(data["items"]),"placements",max(len(m["t"]) for m in parts),"max vertices")

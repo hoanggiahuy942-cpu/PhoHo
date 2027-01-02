@@ -6,7 +6,9 @@ namespace PhoHo
     public sealed partial class PhoGame
     {
         readonly Dictionary<string,List<Matrix4x4>> groups=new Dictionary<string,List<Matrix4x4>>();
+#if !UNITY56_PORT
         readonly Matrix4x4[] visibleInstances=new Matrix4x4[256];
+#endif
         Plane[] planes=new Plane[6];
 #if UNITY56_PORT
         void DrawLegacy(Mesh mesh,Material material,Matrix4x4 transformMatrix)
@@ -37,7 +39,9 @@ namespace PhoHo
             float far=lowMemory?48:70;
             foreach(var group in groups)
             {
+#if !UNITY56_PORT
                 int count=0;
+#endif
                 Mesh mesh=models[group.Key];
                 foreach(var matrix in group.Value)
                 {

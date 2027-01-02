@@ -38,8 +38,10 @@ namespace PhoHo
         struct Decoration { public int id;public Matrix4x4 matrix; }
         class Batch {
             public Mesh mesh;
+#if !UNITY56_PORT
             public Matrix4x4[] buffer=new Matrix4x4[192];
             public int count;
+#endif
         }
         readonly List<Batch> details=new List<Batch>();
         readonly Dictionary<int,List<Decoration>> placesByCell=new Dictionary<int,List<Decoration>>();
