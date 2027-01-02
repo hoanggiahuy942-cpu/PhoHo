@@ -5,7 +5,7 @@ using UnityEngine.Rendering.Universal;
 
 namespace PhoHo.Editor
 {
-    // Generate using the actual URP package so renderer resources match Unity 6000.0.
+    // Generate using the actual URP package so renderer resources match the installed Unity 6 release.
     public static class MobilePipeline
     {
         const string Root="Assets/PhoHoSettings/";
@@ -48,7 +48,6 @@ namespace PhoHo.Editor
             asset.msaaSampleCount=1;
             asset.supportsHDR=true;
             asset.useSRPBatcher=true;
-            asset.supportsDynamicBatching=false;
             asset.maxAdditionalLightsCount=0;
             asset.renderScale=1;
             asset.shadowCascadeCount=1;

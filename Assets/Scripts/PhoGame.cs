@@ -49,6 +49,10 @@ namespace PhoHo
 #endif
         static void Boot()
         {
+#if !UNITY56_PORT
+            // Cảnh PhoHo có sẵn bộ điều khiển, cảnh trống vẫn tự khởi động.
+            if (Object.FindFirstObjectByType<PhoGame>() != null) return;
+#endif
             new GameObject("Phố Hồ").AddComponent<PhoGame>();
         }
 

@@ -114,7 +114,13 @@ Máy Windows có Unity Editor 5.6.7f1 đã kích hoạt, Android Build Support t
 
 ![Quầy bánh mì cô Hạnh dựng trong Blender](Docs/Hanh.png)
 
-## Mở bằng Unity 6
+## Mở bằng Unity 6.7 LTS
+
+[Tải dự án cho 6000.7.x](https://github.com/hoanggiahuy942-cpu/PhoHo/releases/download/unity67-1/PhoHo-Unity67.zip) · [Cách mở và xử lý lỗi](Docs/Unity67.md)
+
+Giải nén và chọn thư mục chứa Assets, Packages và ProjectSettings trong Unity Hub. Mở Assets/PhoHo.unity, bấm Play rồi nhấn Enter trong tab Game. Gói này dùng URP 17.7.0.
+
+## Mở thư mục gốc bằng Unity 6.0
 
 1. Dùng Unity Hub cài **6000.0.62f1** với Android Build Support, Android SDK & NDK Tools và OpenJDK.
 2. Mở thư mục chứa `Assets`, `Packages` và `ProjectSettings`. Dự án dùng URP 17.0.4 và Input Manager cũ. Xem [thiết lập URP và nướng cảnh](Docs/URP.md) cùng [thông số nhân vật Tripo3D](Docs/Tripo.md). Nếu Unity yêu cầu chọn Active Input Handling, chọn Input Manager (Old).

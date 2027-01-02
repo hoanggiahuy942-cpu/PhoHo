@@ -1,0 +1,41 @@
+name: Unity 6.7 project
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['Tools/package_unity67.py', '.github/workflows/project67.yml', 'Docs/Unity67.md']
+permissions:
+  contents: read
+jobs:
+  project:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: |
+          python3 Tools/package_unity67.py
+          cd build
+          sha256sum PhoHo-Unity67.zip > SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Unity67
+          path: |
+            build/PhoHo-Unity67.zip
+            build/SHA256SUMS
+          if-no-files-found: error
+  release:
+    if: github.ref == 'refs/heads/main'
+    needs: project
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: Unity67
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          sha256sum -c SHA256SUMS
+          gh release create "unity67-$GITHUB_RUN_NUMBER" -R "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease --title 'Phố Hồ • Dự án Unity 6.7 LTS' --notes 'Giải nén, thêm thư mục PhoHo-Unity67 vào Unity Hub, mở Assets/PhoHo.unity rồi bấm Play. URP 17.7.0. Đã kiểm tra cấu trúc gói, chưa chạy Editor. Xem MO-GAME.txt. © OpenStreetMap contributors, ODbL 1.0.' PhoHo-Unity67.zip SHA256SUMS
