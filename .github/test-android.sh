@@ -21,7 +21,7 @@ for i in {1..50}; do
 done
 sleep 2
 adb exec-out screencap -p > "$pkg.png"
-adb shell input tap 105 60
+adb shell input tap 92 55
 sleep 3
 adb exec-out screencap -p > "$pkg-menu.png"
 adb shell pidof "$pkg"
