@@ -9,12 +9,12 @@ uniform sampler2D bounce : filter_linear_mipmap, repeat_enable;
 uniform sampler2D stones : source_color, repeat_enable, filter_linear_mipmap;
 uniform sampler2D skin_map : source_color, filter_linear_mipmap;
 uniform sampler2D features : source_color, filter_linear_mipmap;
-instance uniform float ankle=0.;
-instance uniform vec2 flex = vec2(0.);
+uniform float ankle=0.;
+uniform vec2 flex = vec2(0.);
 uniform bool smooth_body = false;
 uniform bool tet = true;
-instance uniform vec4 palette : source_color = vec4(0.42,0.56,0.52,1.0);
-instance uniform float brake = 0.0;
+uniform vec4 palette : source_color = vec4(0.42,0.56,0.52,1.0);
+uniform float brake = 0.0;
 varying vec4 ink;
 varying vec2 face_uv;
 varying vec3 point;
@@ -144,5 +144,6 @@ void fragment(){
         AO=.56+.44*indirect.b;
         EMISSION+=base*vec3(.22,.135,.067)*indirect.g;
     }
-    ALBEDO=base;
+    // Compatibility chiếu sáng trong sRGB, bù gamma cho màu đã tuyến tính hóa.
+    ALBEDO=OUTPUT_IS_SRGB ? pow(max(base,vec3(0.0)),vec3(.65)) : base;
 }

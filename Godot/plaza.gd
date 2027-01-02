@@ -1,4 +1,5 @@
 extends Node3D
+const PAINT=preload("res://mobile/paint.gd")
 # Không gian dựng tay, X dọc bờ hồ. +Z trong Godot hướng về hồ.
 const ACTOR=preload("res://cast.gd")
 const COLORS=["db6262","398477","f2d499","577e9b","e988be","ece1ce","765269","333745"]
@@ -118,10 +119,10 @@ func setup(game):
         if bike:
             var rider=g.spawn(car,"Resident3",0,0,-.3)
             var tint=Color(COLORS[(i+1)%8])
-            rider.set_instance_shader_parameter("palette",tint)
+            PAINT.apply(rider,"palette",tint)
             for s in [-1,1]:
                 g.spawn(rider,"RideLegNPC",.215*s,.84)
-                g.spawn(rider,"RideArmNPC",.222*s,1.32).set_instance_shader_parameter("palette",tint)
+                PAINT.apply(g.spawn(rider,"RideArmNPC",.222*s,1.32),"palette",tint)
         cars.append(car)
     preload("res://mobile/batch.gd").group(self)
     walker=actor(false,"fff9f2",true)
@@ -285,7 +286,7 @@ func step(dt):
             if absf(rel.x)<(.53 if lane==0 else 1.03) and absf(rel.z)<(1.13 if lane==0 else 2.12):
                 world.stumble(-car.basis.z*41.)
         car.rotation.z=.112 if lane==0 else .016
-        car.set_instance_shader_parameter("brake",smoothstep(.77,1.,sin(a*2.)))
+        PAINT.apply(car,"brake",smoothstep(.77,1.,sin(a*2.)))
 
 var greeted=-1
 func greet():

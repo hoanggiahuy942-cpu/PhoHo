@@ -1,4 +1,5 @@
 extends Node3D
+const PAINT=preload("res://mobile/paint.gd")
 ## Dùng chung tia ngắm và tia kiểm tra nòng với bộ điều khiển nhân vật có rig.
 var world
 var g
@@ -123,4 +124,4 @@ func frame(_dt,dir,d):
         var bend=acos(clampf((reach*reach-.3*.3-.35*.35)/(.6*.35),-1.,1.))
         var lift=atan2(.35*sin(bend),.3+.35*cos(bend))
         arm.rotation=Vector3(acos(-offset.y/offset.length())-lift,atan2(-offset.x,-offset.z),0.)
-        arm.set_instance_shader_parameter("flex",Vector2(.3,bend))
+        PAINT.apply(arm,"flex",Vector2(.3,bend))

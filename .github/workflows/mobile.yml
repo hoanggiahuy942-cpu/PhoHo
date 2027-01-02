@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ["Godot/**", ".github/workflows/mobile.yml"]
+    paths: ["Godot/**", ".github/test-android.sh", ".github/workflows/mobile.yml"]
 permissions:
   contents: read
 jobs:
@@ -55,6 +55,10 @@ jobs:
           done
           if grep -q 'SCRIPT ERROR' /tmp/{smoke,touch,rides,kit,action}.log; then exit 1; fi
           /tmp/godot --headless --path Godot --export-release Android /tmp/game.apk
+          # Cùng mã nguồn, khác renderer và tên gói để không phải gỡ bản trước.
+          sed -i 's/"gl_compatibility"/"mobile"/g; s/"GL Compatibility"/"Mobile"/g' Godot/project.godot
+          sed -i 's/vn.phoho.mobile.gles/vn.phoho.mobile.vk/; s/Phố Hồ GL/Phố Hồ VK/' Godot/export_presets.cfg
+          /tmp/godot --headless --path Godot --export-release Android /tmp/vulkan.apk
           if [ -n "$LITE_TEST_KEY_BASE64" ]; then
             printf '%s' "$LITE_TEST_KEY_BASE64" | base64 -d > /tmp/mobile.jks
           else
@@ -65,16 +69,53 @@ jobs:
           signer="$ANDROID_HOME/build-tools/35.0.0/apksigner"
           "$signer" sign --ks /tmp/mobile.jks --ks-pass pass:android --out PhoHo-Godot.apk /tmp/game.apk
           "$signer" verify --verbose PhoHo-Godot.apk
-          sha256sum PhoHo-Godot.apk > SHA256SUMS
+          "$signer" sign --ks /tmp/mobile.jks --ks-pass pass:android --out PhoHo-Vulkan.apk /tmp/vulkan.apk
+          "$signer" verify --verbose PhoHo-Vulkan.apk
+          sha256sum PhoHo-Godot.apk PhoHo-Vulkan.apk > SHA256SUMS
       - uses: actions/upload-artifact@v4
         with:
           name: godot-mobile
           path: |
             dist/PhoHo-Godot.apk
+            dist/PhoHo-Vulkan.apk
             dist/SHA256SUMS
+  android12:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 14
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: godot-mobile
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Prepare Android 12 test
+        run: |
+          sha256sum -c SHA256SUMS
+          python3 -m pip install pillow
+          sudo chown "$(id -u)" /dev/kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 31
+          arch: x86_64
+          target: google_apis
+          ram-size: 3072M
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot -camera-back none
+          script: |
+            bash .github/test-android.sh vn.phoho.mobile.gles PhoHo-Godot.apk
+            bash .github/test-android.sh vn.phoho.mobile.vk PhoHo-Vulkan.apk
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: android12-screens
+          path: vn.phoho.mobile.*.png
   publish:
     if: github.ref == 'refs/heads/main'
-    needs: build
+    needs: android12
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -82,11 +123,11 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           name: godot-mobile
-      - name: Publish the first passing 0.14 build
+      - name: Publish the first passing 0.14.1 build
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           sha256sum -c SHA256SUMS
-          if ! gh release view godot-0.14 -R "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
-            gh release create godot-0.14 -R "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease --title 'Phố Hồ • Hồ Gươm 0.14' --notes 'Thử nghiệm Android ARM64, ưu tiên Android 11 trở lên và Vulkan. Ở Quảng trường, chọn NGẮM rồi giữ BẮN, vuốt để chỉnh hướng. NPC tìm đường, bỏ chạy và ngã vật lý khi bị va chạm mạnh. NGÃ để thử tự hồi phục. Lái ô tô đỗ ven đường hoặc lên xe máy rồi ĐỔI XE ba lần. Ô tô tại quảng trường có bốn bánh vật lý và PHANH TAY. Dừng xe để chạy cuốc. Bản 0.14 cài riêng với 0.13 và Lite, dữ liệu lưu tách biệt. OSM © OpenStreetMap contributors, ODbL 1.0.' PhoHo-Godot.apk SHA256SUMS
+          if ! gh release view godot-0.14.1 -R "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release create godot-0.14.1 -R "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease --title 'Phố Hồ • Hồ Gươm 0.14.1' --notes 'Android 11+, ARM64. Tải PhoHo-Godot.apk (GL, OpenGL ES 3) trước trên Vivo Y21. PhoHo-Vulkan.apk (VK) dùng Godot Mobile nếu máy hỗ trợ. Hai bản cùng có màn hình báo tiến độ, mở quảng trường trước, chỉ nạp mạng đường khi chọn địa điểm. Vào HÀ NỘI để đổi Tiết kiệm / Điện ảnh. Cài song song với 0.14, dữ liệu lưu riêng. OSM © OpenStreetMap contributors, ODbL 1.0.' PhoHo-Godot.apk PhoHo-Vulkan.apk SHA256SUMS
           fi

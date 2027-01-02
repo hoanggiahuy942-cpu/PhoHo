@@ -1,4 +1,5 @@
 extends "res://mobile/limp.gd"
+const PAINT=preload("res://mobile/paint.gd")
 ## Lưới Phố Hồ có thân và bốn chi tách sẵn. Chỉ tạo xương khi ngã lần đầu.
 var visual
 var rig: Skeleton3D
@@ -60,8 +61,8 @@ func hit(impulse: Vector3, bone: PhysicalBone3D=null):
     neutral.clear()
     for piece in pieces:
         neutral.append(piece.transform)
-        piece.set_instance_shader_parameter("flex",Vector2.ZERO)
-        piece.set_instance_shader_parameter("ankle",0.)
+        PAINT.apply(piece,"flex",Vector2.ZERO)
+        PAINT.apply(piece,"ankle",0.)
     set_process(true)
     super.hit(impulse,bone)
 

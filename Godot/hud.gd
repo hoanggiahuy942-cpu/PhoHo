@@ -39,6 +39,7 @@ func layout():
     queue_redraw()
 
 func filter_streets(s):
+    if !s.strip_edges().is_empty():g.city.load_names()
     matches.clear()
     var key=s.strip_edges().to_lower()
     if key!="":

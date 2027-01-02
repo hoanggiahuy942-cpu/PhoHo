@@ -30,16 +30,30 @@ var nearest=-1
 
 func setup(game):
     g=game
+    add_child(ground)
+    add_child(props)
+
+func load_names():
+    if !names.is_empty():return
+    names=FileAccess.get_file_as_string("res://data/names.dat").split("\n",false)
+    simple=FileAccess.get_file_as_string("res://data/simple.dat").split("\n",true)
+
+func open_map():
+    if stream!=null:return true
+    load_names()
     # Tránh giải nén từ đầu tệp APK mỗi khi xe đổi ô đường.
     var cache="user://tiles-v12.dat"
     var src=FileAccess.open("res://data/tiles.dat",FileAccess.READ)
+    if !src:return false
     if OS.has_feature("android") or "--smoke" in OS.get_cmdline_user_args():
         if !FileAccess.file_exists(cache) or FileAccess.get_size(cache)!=src.get_length():
             var out=FileAccess.open(cache,FileAccess.WRITE)
             if out!=null:
-                while src.get_position()<src.get_length():
-                    var buf=src.get_buffer(mini(524288,src.get_length()-src.get_position()))
+                var left=src.get_length()
+                while left>0:
+                    var buf=src.get_buffer(mini(524288,left))
                     if buf.is_empty() or !out.store_buffer(buf):break
+                    left-=buf.size()
                 out.close()
         if FileAccess.file_exists(cache) and FileAccess.get_size(cache)==src.get_length():
             stream=FileAccess.open(cache,FileAccess.READ)
@@ -47,12 +61,11 @@ func setup(game):
         src.seek(0)
         stream=src
     index=stream.get_buffer(stream.get_32()*12).to_int32_array()
-    names=FileAccess.get_file_as_string("res://data/names.dat").split("\n",false)
-    simple=FileAccess.get_file_as_string("res://data/simple.dat").split("\n",true)
     starts=FileAccess.open("res://data/starts.dat",FileAccess.READ)
+    if !starts or names.is_empty() or index.is_empty():
+        stream=null
+        return false
     starts.big_endian=true
-    add_child(ground)
-    add_child(props)
     for k in 8:
         var car=g.spawn(self,"Car1" if k%3==0 else "Street4")
         car.visibility_range_end=38
@@ -63,6 +76,8 @@ func setup(game):
                 g.spawn(rider,"RideArmNPC",.222*i,1.32)
         car.hide()
         cars.append([car,-1,0.,1])
+
+    return true
 
 func arrive(id):
     if id>=100:

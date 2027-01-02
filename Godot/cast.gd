@@ -1,4 +1,5 @@
 extends Node3D
+const PAINT=preload("res://mobile/paint.gd")
 # Mỗi bộ quần áo dùng cùng lưới. Khớp gối/khuỷu được uốn mềm trong shader.
 var high
 var low
@@ -20,12 +21,12 @@ func setup(g,female,tint,hero=false):
     high=body.mesh
     if !hero:low=g.bank["Resident0" if female else "Resident1"]
     body.visibility_range_end=cutoff
-    body.set_instance_shader_parameter("palette",tint)
+    PAINT.apply(body,"palette",tint)
     for s in [-1,1]:
         var arm=g.spawn(self,"SleeveL" if s<0 else "SleeveR",s*(.208 if female else .223),1.32)
         arm.scale.x=s
         arm.visibility_range_end=cutoff
-        arm.set_instance_shader_parameter("palette",tint)
+        PAINT.apply(arm,"palette",tint)
         if female:arm.scale=Vector3(s*.84,.91,.84)
         arms.append(arm)
         high_arms.append(arm.mesh)
@@ -64,15 +65,15 @@ func pose(speed,dt,t,wave=false,distance=0.):
         leg.rotation.y=-s*.11*(1.-stride)
         leg.rotation.x=a*(.39+.31*running)+bend*(.18+.27*running)
         var knee=-bend*(.66+.68*running)-.044
-        leg.set_instance_shader_parameter("flex",Vector2(.397,knee))
-        leg.set_instance_shader_parameter("ankle",(-leg.rotation.x-knee)*(.97-.76*bend))
+        PAINT.apply(leg,"flex",Vector2(.397,knee))
+        PAINT.apply(leg,"ankle",(-leg.rotation.x-knee)*(.97-.76*bend))
         var arm=arms[i]
         arm.position.y=1.29+bounce
         arm.position.x=s*(.198 if narrow else .22)+body.position.x
         arm.position.z=body.position.z-s*.212*body.rotation.y
         arm.rotation.z=s*(.094+.03*stride+.018*sin(t*2.)+(.078 if high!=null and low==null and i==1 else 0.))
         arm.rotation.x=-a*(.31+.27*running)-.055-.22*running+.023*sin(t*2.)
-        arm.set_instance_shader_parameter("flex",Vector2(.3,.248+.83*running))
+        PAINT.apply(arm,"flex",Vector2(.3,.248+.83*running))
         if wave and i==1:
             arm.rotation.x=.94
             arm.rotation.z=1.97+.27*sin(7.*t)

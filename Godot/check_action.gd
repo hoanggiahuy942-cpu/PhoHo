@@ -25,6 +25,7 @@ func test():
     root.add_child(g)
     root.size=Vector2i(1280,720)
     await frames(8)
+    assert(g.initialized and !g.city.stream and g.city.names.is_empty() and !g.lane)
     var p=g.plaza
     var w=p.world
     var ui=g.hud

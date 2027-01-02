@@ -1,4 +1,5 @@
 extends Node3D
+const PAINT=preload("res://mobile/paint.gd")
 
 const CITY = preload("res://city.gd")
 const HUD = preload("res://hud.gd")
@@ -50,12 +51,16 @@ var timer := 0.0
 var preset := 0
 var storage := ConfigFile.new()
 
+var initialized:=false
+
 func _ready():
     storage.load("user://lantern.cfg")
     money=storage.get_value("game","wallet",60)
-    hd=storage.get_value("game","cinema",OS.get_processor_count()>=6)
+    hd=storage.get_value("game","cinema",false)
     Engine.max_fps=60
-    load_meshes()
+    if bank.is_empty() and !load_meshes():
+        push_error("Không đọc được lưới 3D")
+        return
     light()
     add_child(alley)
     city=CITY.new()
@@ -68,7 +73,6 @@ func _ready():
     player.add_child(vehicle)
     add_child(camera)
     camera.make_current()
-    build_alley()
     hud=HUD.new()
     var layer=CanvasLayer.new()
     add_child(layer)
@@ -80,6 +84,7 @@ func _ready():
     layer.add_child(hud)
     hud.setup(self)
     start(-2)
+    initialized=true
     if OS.is_debug_build():
         if "--legacy" in OS.get_cmdline_user_args():
             start(-1)
@@ -93,10 +98,12 @@ func save():
     storage.set_value("game","cinema",hd)
     storage.save("user://lantern.cfg")
 
-func load_meshes():
+func load_meshes() -> bool:
     art.shader=preload("res://street.gdshader")
     for pair in [["skin_map","Skin.webp"],["features","Details.webp"],["stones","pavers.jpg"],["pavement","road.jpg"],["flowers","Mai.png"],["sign_atlas","Hoi.png"],["leaf","foliage.webp"],["plaster","plaster.jpg"],["bounce","Nang.png"]]:
-        art.set_shader_parameter(pair[0],load("res://data/"+pair[1]))
+        var tex=load("res://data/"+pair[1])
+        if !tex:return false
+        art.set_shader_parameter(pair[0],tex)
     wet.shader=preload("res://wet.gdshader")
     wet.set_shader_parameter("grit",preload("res://data/Ngo.png"))
     var smooth_art=art.duplicate()
@@ -104,26 +111,51 @@ func load_meshes():
     smooth_art.set_shader_parameter("tet",false)
     var normals={}
     var data=FileAccess.open("res://data/smooth.dat",FileAccess.READ)
+    if !data:return false
     while data.get_position()<data.get_length():
         var label=data.get_buffer(data.get_8()).get_string_from_utf8()
-        normals[label]=data.get_buffer(data.get_32()*12).to_vector3_array()
+        var count=data.get_32()
+        if label.is_empty() or count<1 or count*12>data.get_length()-data.get_position():return false
+        normals[label]=data.get_buffer(count*12).to_vector3_array()
+        if normals[label].size()!=count:return false
     var stream=FileAccess.open("res://data/scene.meshdata",FileAccess.READ)
+    if !stream:return false
     while stream.get_position()<stream.get_length():
         var label=stream.get_buffer(stream.get_8()).get_string_from_utf8()
         var n=stream.get_32()
+        if label.is_empty() or n<1 or n%3 or n*16>stream.get_length()-stream.get_position():return false
         var points=stream.get_buffer(n*12).to_vector3_array()
         var colors=stream.get_buffer(n*4)
+        if points.size()!=n or colors.size()!=n*4:return false
         bank[label]=make_mesh(points,colors,normals.get(label),smooth_art)
+
+    return bank.has_all(["Square","Fountain","SleeveL","PortraitM","Car0","Rim"])
 
 func make_mesh(points,colors,normals=null,mat=null):
     var arrays=[]
     arrays.resize(Mesh.ARRAY_MAX)
     arrays[Mesh.ARRAY_VERTEX]=points
     if normals!=null:arrays[Mesh.ARRAY_NORMAL]=normals
-    arrays[Mesh.ARRAY_CUSTOM0]=colors
+    if RenderingServer.get_current_rendering_method()!="gl_compatibility":
+        arrays[Mesh.ARRAY_CUSTOM0]=colors
+        return finish_mesh(arrays,Mesh.ARRAY_CUSTOM_RGBA8_UNORM,mat if normals!=null else art)
+    # GLES đọc kênh CUSTOM0 dạng số thực. Chuyển RGBA8 bằng mã native
+    # để giữ nguyên mã vật liệu trong alpha, kể cả các lưới lớn.
+    var count=points.size()
+    var w=mini(count,1024)
+    var h=ceili(float(count)/w)
+    colors.resize(w*h*4)
+    var img=Image.create_from_data(w,h,false,Image.FORMAT_RGBA8,colors)
+    img.convert(Image.FORMAT_RGBAF)
+    var floats=img.get_data().to_float32_array()
+    floats.resize(count*4)
+    arrays[Mesh.ARRAY_CUSTOM0]=floats
+    return finish_mesh(arrays,Mesh.ARRAY_CUSTOM_RGBA_FLOAT,mat if normals!=null else art)
+
+func finish_mesh(arrays,format,material):
     var mesh=ArrayMesh.new()
-    mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,arrays,[],{},Mesh.ARRAY_CUSTOM_RGBA8_UNORM<<Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT)
-    mesh.surface_set_material(0,mat if normals!=null else art)
+    mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,arrays,[],{},format<<Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT)
+    mesh.surface_set_material(0,material)
     return mesh
 
 func spawn(parent,label,x=0.,y=0.,z=0.,a=0.):
@@ -162,7 +194,7 @@ func light():
     env.glow_hdr_threshold=1.18
     sun.light_color=Color("ffcf96")
     sun.light_energy=1.68
-    sun.shadow_enabled=true
+    sun.shadow_enabled=hd
     sun.shadow_normal_bias=.65
     sun.shadow_bias=.045
     sun.directional_shadow_max_distance=36
@@ -185,7 +217,7 @@ func light():
 func quality():
     env.glow_enabled=hd
     lens.visible=hd
-    if hd:
+    if hd and RenderingServer.get_current_rendering_method()!="gl_compatibility":
         var focus=CameraAttributesPractical.new()
         focus.dof_blur_far_enabled=true
         focus.dof_blur_far_distance=15.
@@ -194,9 +226,11 @@ func quality():
         camera.attributes=focus
     else:camera.attributes=null
     get_viewport().msaa_3d=Viewport.MSAA_2X if hd else Viewport.MSAA_DISABLED
-    var ceiling=1480. if hd else 1040.
+    var ceiling=1280. if hd else 864.
     get_viewport().scaling_3d_scale=clampf(ceiling/get_window().size.x,.45,1.)
-    sun.directional_shadow_max_distance=33 if hd else 17
+    # Giữ bóng gần trên Vulkan. GLES tiết kiệm bỏ lượt vẽ đổ bóng.
+    sun.shadow_enabled=hd or RenderingServer.get_current_rendering_method()=="mobile"
+    sun.directional_shadow_max_distance=24 if hd else 17
     wet.set_shader_parameter("reflected",hd and tet)
     if !hd or !tet: mirror.render_target_update_mode=SubViewport.UPDATE_DISABLED
 
@@ -270,11 +304,11 @@ func person(parent,x,z,a,kind):
     var body=spawn(parent,"Resident"+str(kind),x,.12,z,a)
     body.visibility_range_end=22
     var cloth=Color("ce7155") if kind==0 else Color("509797")
-    body.set_instance_shader_parameter("palette",cloth)
+    PAINT.apply(body,"palette",cloth)
     for sign_x in [-1,1]:
         var arm=spawn(body,"Arm",sign_x*.215,1.32)
         arm.rotation.x=.48 if kind==2 else .09
-        arm.set_instance_shader_parameter("palette",cloth)
+        PAINT.apply(arm,"palette",cloth)
         arm.visibility_range_end=22
         var leg=spawn(body,"LegWoman" if kind==0 else "LegDenim",sign_x*.096,.84)
         leg.visibility_range_end=22
@@ -299,15 +333,21 @@ func rebike():
         wheels.append(tyre)
     if square and plaza.walking:return
     var rider=spawn(vehicle,"TetNam" if tet else "RidePolo",0,-.017 if blade else -.026,-.306 if blade else -.292)
-    rider.set_instance_shader_parameter("palette",Color("fff9f2"))
+    PAINT.apply(rider,"palette",Color("fff9f2"))
     for i in [-1,1]:
         var arm=spawn(rider,"TetArm" if tet else "RideArmNPC",i*.219,1.32)
-        arm.set_instance_shader_parameter("palette",Color("fff9f2"))
+        PAINT.apply(arm,"palette",Color("fff9f2"))
         spawn(rider,"TetLeg" if tet else "LegBent",i*.202,.84).scale.x=i
     if tet:spawn(vehicle,"Qua")
 
 func start(id):
     get_tree().paused=false
+    if id>=0 and !city.open_map():
+        hud.menu=false
+        hud.search.hide()
+        message("Không đọc được bản đồ • M01")
+        return
+    if id==-1 and !lane:build_alley()
     jobs.cancel()
     preset=id
     timer=0
@@ -346,6 +386,11 @@ func start(id):
     env.fog_light_color=Color("e1c8b8" if square else "ffdbb9")
     env.ambient_light_color=Color("c1cade" if square else "c6cbef")
     env.adjustment_saturation=.99 if square else 1.13
+    if RenderingServer.get_current_rendering_method()=="gl_compatibility":
+        env.ambient_light_color=Color("cad8ed")
+        env.ambient_light_energy=.72
+        env.adjustment_contrast=1.0
+        env.adjustment_saturation=.94
     env.fog_density=.012 if tet else .0075
     art.set_shader_parameter("tet",tet)
     art.set_shader_parameter("sign_atlas",load("res://data/Hoi.png" if tet else "res://data/signs.jpg"))
@@ -409,7 +454,7 @@ func ride(dt):
         plaza.step(dt)
     else:city.drive(move,dt)
     vehicle.rotation.z=lerpf(vehicle.rotation.z,-steering*clampf(speed/8.,-1,1)*(.045 if model==3 else .23),1-exp(-dt*8))
-    vehicle.get_child(0).set_instance_shader_parameter("brake",1. if braking else 0.)
+    PAINT.apply(vehicle.get_child(0),"brake",1. if braking else 0.)
     for wheel in wheels:wheel.rotation.x-=speed*dt/(.264 if model==1 else .286)
 
 func follow(dt):
@@ -460,6 +505,7 @@ func follow(dt):
             mirror.render_target_update_mode=SubViewport.UPDATE_ONCE
 
 func _process(dt):
+    if !initialized:return
     dt=minf(.08,dt)
     if hud.menu or finished or jobs.status==jobs.OFFER:return
     elapsed+=dt
@@ -531,7 +577,7 @@ func verify():
     await snapshot("shore")
     start(-2)
     hud.clean=false
-    await snapshot("play14")
+    await snapshot("play141")
     plaza.mount()
     await snapshot("mounted")
     jobs.offer()
@@ -551,7 +597,8 @@ func verify():
     get_tree().quit()
 
 func verify_action():
-    await snapshot("play14")
+    for k in 4:await get_tree().process_frame
+    await snapshot("play141")
     plaza.world.combat.toggle()
     for k in 22:await get_tree().physics_frame
     await snapshot("aim14")

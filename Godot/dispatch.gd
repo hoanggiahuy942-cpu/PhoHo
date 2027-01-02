@@ -1,4 +1,5 @@
 extends Node3D
+const PAINT=preload("res://mobile/paint.gd")
 # Toạ độ 2D theo mặt phẳng XZ của Godot. Khoảng cách trong game tính bằng mét.
 enum {FREE, OFFER, PICKUP, TRIP}
 const PAX=["Linh","Minh","Huyền","Khánh","Mai","Quân"]
@@ -218,14 +219,14 @@ func stop():
         if !taxi:
             rider=g.spawn(g.vehicle,"RideGuest",0,.057,-.691)
             rider.scale=Vector3.ONE*.88
-            rider.set_instance_shader_parameter("palette",Color("e66b63"))
+            PAINT.apply(rider,"palette",Color("e66b63"))
             for side in [-1,1]:
                 g.spawn(rider,"RideLegNPC",.225*side,.84)
                 var arm=g.spawn(rider,"SleeveL" if side<0 else "SleeveR",.21*side,1.29)
                 arm.scale=Vector3(side*.85,.84,.83)
                 arm.rotation.x=.27
-                arm.set_instance_shader_parameter("flex",Vector2(.3,1.07))
-                arm.set_instance_shader_parameter("palette",Color("e66b63"))
+                PAINT.apply(arm,"flex",Vector2(.3,1.07))
+                PAINT.apply(arm,"palette",Color("e66b63"))
         g.message("Đã đón "+PAX[serial%6]+"  •  "+to_name)
         update_trip(0.)
     else:

@@ -1,4 +1,5 @@
 extends Node3D
+const PAINT=preload("res://mobile/paint.gd")
 ## Lớp va chạm 1 cảnh, 2 khách bộ hành, 4 xe, 8 xương, 16 giới hạn xe.
 const RIG=preload("res://mobile/street_rig.gd")
 const PED=preload("res://mobile/pedestrian.gd")
@@ -167,7 +168,7 @@ func pedestrian_step(dt):
         npc.pose(0. if wave else ped.velocity.slide(Vector3.UP).length(),dt,plaza.time+i,wave,d)
         if !wave and ped.state==PED.State.IDLE:
             npc.arms[1].rotation.x=.47+.08*sin(plaza.time*3.+i)
-            npc.arms[1].set_instance_shader_parameter("flex",Vector2(.3,1.68))
+            PAINT.apply(npc.arms[1],"flex",Vector2(.3,1.68))
 
 func remove_car():
     if car:
@@ -221,7 +222,7 @@ func drive(dt,throttle,turn,braking):
     g.player.position=Vector3(car.position.x,.034,car.position.z)
     g.vehicle.rotation.z=-car.rotation.z
     g.vehicle.rotation.x=-car.rotation.x
-    g.vehicle.get_child(0).set_instance_shader_parameter("brake",1. if braking or car.handbrake else 0.)
+    PAINT.apply(g.vehicle.get_child(0),"brake",1. if braking or car.handbrake else 0.)
     plaza.step(dt)
 
 func blend(dt):
