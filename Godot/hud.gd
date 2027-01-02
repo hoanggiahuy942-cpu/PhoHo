@@ -59,6 +59,7 @@ func clear_inputs():
 func toggle():
     clear_inputs()
     menu=!menu
+    if g.square:g.plaza.world.combat.pending=false
     print("PHOHO_MENU ",menu)
     get_tree().paused=menu
     search.visible=menu
@@ -71,8 +72,15 @@ func use(id):
         search.hide()
         g.start(id)
         return
-    if id=="menu":
+    if id.begins_with("life:"):
+        g.plaza.life.select(id.trim_prefix("life:"))
+    elif id=="menu":
         toggle()
+    elif id=="crisp":
+        g.crisp=!g.crisp
+        g.quality()
+        g.save()
+        queue_redraw()
     elif id=="quality":
         g.hd=!g.hd
         g.quality()
@@ -115,7 +123,20 @@ func use(id):
         g.start(-1 if id=="tet" else g.preset)
 
 func _input(e):
+    if g.square and g.plaza.life.panel!="":
+        if e is InputEventKey and e.pressed and e.keycode==KEY_ESCAPE:g.plaza.life.close()
+        elif (e is InputEventScreenTouch or (e is InputEventMouseButton and e.device!=-1)) and e.pressed:
+            for entry in labels:
+                if entry[0].has_point(e.position) and entry[1] is String and entry[1].begins_with("life:"):
+                    g.plaza.life.select(entry[1].trim_prefix("life:"))
+                    break
+        return
     if e is InputEventKey and e.pressed and e.keycode==KEY_ESCAPE:toggle()
+    if !menu and g.square and g.plaza.life.seated:
+        if (e is InputEventScreenTouch or (e is InputEventMouseButton and e.device!=-1)) and e.pressed:
+            for entry in labels:
+                if entry[0].has_point(e.position):use(entry[1]);break
+        return
     if !menu and g.square and g.jobs.status!=g.jobs.OFFER:
         if e is InputEventKey and e.pressed and !e.echo:
             if e.keycode==KEY_F:use("mount")
@@ -196,6 +217,7 @@ func _draw():
         button("menu","‹   TRỞ LẠI",38,34,166,64)
         button("tet","PHỐ TẾT",226,34,165,64,SUN,Color("98392d"))
         button("quality","ĐIỆN ẢNH" if g.hd else "TIẾT KIỆM",416,34,180,64,MINT)
+        button("crisp","NÉT CAO" if g.crisp else "NÉT VỪA",610,34,172,64,SUN)
         label("HÀ NỘI    /    CHỌN ĐIỂM ĐẾN",48,142,26,SUN)
         button(-2,"QUẢNG TRƯỜNG",w-300,108,254,58,MINT)
         var any=search.text.strip_edges()!=""
@@ -217,6 +239,9 @@ func _draw():
     if g.jobs.status==g.jobs.OFFER:
         g.jobs.draw(self)
         return
+    if g.square and (g.plaza.life.panel!="" or g.plaza.life.seated):
+        g.plaza.life.draw(self)
+        return
     if clean and g.square:
         button("clean","NÚT",w-100,30,70,52,Color.WHITE,Color("14192255"))
         return
@@ -232,7 +257,7 @@ func _draw():
             var x=338+k*stride
             draw_line(Vector2(x,63),Vector2(x+stride-5,63),SUN if -g.player.position.z>k*10.9 else Color(1,1,1,.58),6)
     elif g.square:
-        label("Hồ Gươm" if g.player.position.z>18. else "Đông Kinh Nghĩa Thục",226,62,24)
+        if not (foot and g.plaza.life.remaining>0.):label("Hồ Gươm" if g.player.position.z>18. else "Đông Kinh Nghĩa Thục",226,62,24)
     else:
         label(g.city.street.left(34),232,62,26)
         label("© OpenStreetMap contributors",w*.5,h-22,17,Color.WHITE,.5)
@@ -246,7 +271,9 @@ func _draw():
             box(Rect2(w*.5-133,h-109,266,58),INK,26)
             label("Đang hồi phục…",w*.5,h-80,21,MINT,.5)
             return
-        if !combat.aiming:button("fall","NGÃ",36,117,108,56)
+        if !combat.aiming:
+            button("fall","NGÃ",36,117,108,56)
+            g.plaza.life.draw(self)
         button("aim","HẠ SÚNG" if combat.aiming else "NGẮM",w-365,h-159,150,72,SUN if combat.aiming else MINT)
         var base=Vector2(163,h-145)
         draw_circle(base,96,Color("141f296b"))
@@ -255,6 +282,7 @@ func _draw():
         var run=Vector2(w-111,h-119)
         if combat.aiming:
             var center=Vector2(w*.5,h*.5)
+            combat.feedback(self,center)
             for dir in [Vector2.LEFT,Vector2.RIGHT,Vector2.UP,Vector2.DOWN]:
                 var p=center+dir*(7.+combat.recoil*11.)
                 draw_line(p,p+dir*11,INK,5,true)
@@ -277,6 +305,7 @@ func _draw():
             draw_line(p+dir*31,p+dir*51,MINT,4,true)
             draw_circle(p+dir*51,5,MINT)
             label("%d m"%roundi(distance),p.x,p.y,18,MINT,.5)
+        if g.plaza.life.near_id()>=0:return
         if g.plaza.vendor:button("buy","BÁNH MÌ  •  12k",w-283,h-362,248,62,SUN)
         elif g.plaza.near>=0:button("greet","CHÀO",w-205,h-362,170,62,SUN)
         return

@@ -11,6 +11,9 @@ uniform sampler2D skin_map : source_color, filter_linear_mipmap;
 uniform sampler2D features : source_color, filter_linear_mipmap;
 uniform float ankle=0.;
 uniform vec2 flex = vec2(0.);
+uniform float fabric=0.;
+varying vec2 weave;
+uniform vec3 profile=vec3(0.);
 uniform bool smooth_body = false;
 uniform bool tet = true;
 uniform vec4 palette : source_color = vec4(0.42,0.56,0.52,1.0);
@@ -20,8 +23,16 @@ varying vec2 face_uv;
 varying vec3 point;
 void vertex(){
     ink=CUSTOM0;
+    weave=VERTEX.xy;
     vec3 packed_uv=floor(ink.rgb*255.+.5);
     face_uv=(packed_uv.xy*16.+vec2(floor(packed_uv.b/16.),mod(packed_uv.b,16.)))/4095.;
+    if(smooth_body && ink.a*255.>=67.5 && ink.a*255.<71.5){
+        float face=smoothstep(1.405,1.52,VERTEX.y);
+        float jaw=face*(1.-smoothstep(1.49,1.603,VERTEX.y));
+        VERTEX.x*=1.+profile.x*.057*face+profile.y*.117*jaw;
+        VERTEX.z+=jaw*.013*profile.z;
+        VERTEX.y+=.011*profile.z*face;
+    }
     if(flex.x>0.){
         if(abs(ankle)>.001){
             float angle=ankle*smoothstep(.66,.756,-VERTEX.y);
@@ -49,14 +60,17 @@ void fragment(){
     vec2 uv=vec2(point.x-point.z,-point.y);
     ROUGHNESS=.79;
     if(t==68.){
-        base=texture(skin_map,face_uv).rgb*vec3(.91,.79,.72);
-        ROUGHNESS=.57;
+        base=texture(skin_map,face_uv,-.42).rgb*vec3(.77,.63,.51)*(1.+profile.y*.15);
+        float wrap=pow(1.-clamp(dot(NORMAL,VIEW),0.,1.),3.);
+        base+=vec3(.118,.043,.024)*wrap;
+        ROUGHNESS=.62;
         EMISSION=base*vec3(.08,.045,.036);
     }else if(t>=69.&&t<=71.){
         vec4 detail=texture(features,face_uv);
         if(detail.a<.38)discard;
         if(t==71.){
-            base=detail.rgb*.7;
+            base=detail.rgb*.84;
+            EMISSION=vec3(.23,.19,.14)*pow(clamp(dot(NORMAL,normalize(vec3(-.24,.33,1.))),0.,1.),128.);
             ROUGHNESS=.16;
             CLEARCOAT=.88;
         }else{
@@ -64,6 +78,18 @@ void fragment(){
             base=t==70.?vec3(.03,.017,.012):vec3(1.,.82,.73)*v;
             ROUGHNESS=.61;
         }
+    }else if(t==72.){
+        vec2 st=vec2(point.x+point.z*.6,point.y+point.z*.4);
+        vec3 grain=texture(plaster,st*vec2(.68,.19)).rgb;
+        base*=.67+grain*.52;
+        // Làm tối chân tường và mép trong mái hiên.
+        float depth=smoothstep(24.45,26.25,point.z);
+        float band=abs(mod(point.x+5.5,11.)-5.5);
+        float wall=smoothstep(3.2,4.,band);
+        float corner=(1.-smoothstep(.02,.67,point.y))*max(wall,smoothstep(29.7,30.9,point.z));
+        base*=1.-.4*corner-.19*depth-.16*wall;
+        EMISSION=base*vec3(.13,.076,.032)*depth;
+        ROUGHNESS=.68;
     }else if(t==62.||t==66.){
         vec2 p=point.xz;
         // Gạch vòng cung ở bồn phun, đá mài vuông dọc hồ.
@@ -124,11 +150,17 @@ void fragment(){
         base*=texture(plaster,uv*vec2(1.51,.26)).rgb*.83;
     }else if(t==40.){
         base*=palette.rgb;
+        if(fabric>.5){
+            vec2 line=abs(fract(weave*vec2(18.,16.))-.5);
+            float stripe=fabric<1.5?line.x:fabric<2.5?line.y:min(line.x,line.y);
+            float blend=(1.-smoothstep(.4,2.1,length(fwidth(weave))*17.));
+            base+=vec3(.087,.077,.059)*(1.-smoothstep(.02,.099,stripe))*blend;
+        }
         ROUGHNESS=.93;
     }
     else if(t==47.){
         ROUGHNESS=.48;
-        base*=vec3(.83,.72,.7);
+        base*=vec3(1.,1.09,1.15)*(1.+profile.y*.15);
         EMISSION=base*vec3(.075,.032,.022);
     }else if(t==55.||t>=240.){
         EMISSION=base*(t==55.?2.4:t<242.?(.68+brake*5.):2.7);

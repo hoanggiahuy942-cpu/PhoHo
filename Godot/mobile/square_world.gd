@@ -51,6 +51,7 @@ func setup(square):
         var center=r.get_center()
         var bus=r.size.x>9.
         var h=3.2 if bus else 11.
+        if center.y>23.:h=1. if r.size.x>4. and r.size.y>.4 else 3.35
         box(ground,Vector3(r.size.x,h,r.size.y),Vector3(center.x,h*.5,center.y))
     for p in plaza.obstacles:
         var cyl=CylinderShape3D.new()
@@ -95,7 +96,7 @@ func waypoint(i,j):
         var a=i*TAU/3.+j*.95+.91
         return Vector3(sin(a),0.,cos(a))*(6.22+i*1.16)+Vector3.UP*.04
     var x=-38.+(i-3)*12.5 if i<10 else -36.+(i-10)*14.
-    var z=23.7+i%4*1.8 if i<10 else -17.34-i%2*.8
+    var z=22.55+i%4*.39 if i<10 else -17.34-i%2*.8
     return Vector3(clampf(x+sin(j*2.47)*12.,-47.,47.),.04,z+sin(j)*.25)
 
 func make_paths():
@@ -106,7 +107,7 @@ func make_paths():
     for i in 32:
         var a=i*TAU/32
         for r in [5.72,9.48]:v.append(Vector3(r*sin(a),.03,r*cos(a)))
-    for pair in [[22.9,30.6],[-18.44,-16.82]]:
+    for pair in [[22.35,24.04],[-18.44,-16.82]]:
         for sign_x in [-1,1]:
             for z in pair:v.append(Vector3(48.*sign_x,.03,z))
     m.vertices=v

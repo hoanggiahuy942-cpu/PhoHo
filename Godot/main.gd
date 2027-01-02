@@ -44,6 +44,7 @@ var drag := Vector2.ZERO
 var held := 0.0
 var tet := true
 var hd := true
+var crisp := true
 var elapsed := 0.0
 var finished := false
 var notice := ""
@@ -57,6 +58,7 @@ func _ready():
     storage.load("user://lantern.cfg")
     money=storage.get_value("game","wallet",60)
     hd=storage.get_value("game","cinema",false)
+    crisp=storage.get_value("game","crisp",true)
     Engine.max_fps=60
     if bank.is_empty() and !load_meshes():
         push_error("Không đọc được lưới 3D")
@@ -96,6 +98,8 @@ func _ready():
 func save():
     storage.set_value("game","wallet",money)
     storage.set_value("game","cinema",hd)
+    storage.set_value("game","crisp",crisp)
+    if plaza.loaded:plaza.life.store_state()
     storage.save("user://lantern.cfg")
 
 func load_meshes() -> bool:
@@ -217,17 +221,11 @@ func light():
 func quality():
     env.glow_enabled=hd
     lens.visible=hd
-    if hd and RenderingServer.get_current_rendering_method()!="gl_compatibility":
-        var focus=CameraAttributesPractical.new()
-        focus.dof_blur_far_enabled=true
-        focus.dof_blur_far_distance=15.
-        focus.dof_blur_far_transition=32.
-        focus.dof_blur_amount=.064
-        camera.attributes=focus
-    else:camera.attributes=null
+    # Tách độ nét khỏi bóng và bloom. Không làm mờ hậu cảnh khi ngắm.
+    camera.attributes=null
     get_viewport().msaa_3d=Viewport.MSAA_2X if hd else Viewport.MSAA_DISABLED
-    var ceiling=1280. if hd else 864.
-    get_viewport().scaling_3d_scale=clampf(ceiling/get_window().size.x,.45,1.)
+    var ceiling=1920. if crisp else 1056.
+    get_viewport().scaling_3d_scale=clampf(ceiling/maxf(get_window().size.x,1.),.45,1.)
     # Giữ bóng gần trên Vulkan. GLES tiết kiệm bỏ lượt vẽ đổ bóng.
     sun.shadow_enabled=hd or RenderingServer.get_current_rendering_method()=="mobile"
     sun.directional_shadow_max_distance=24 if hd else 17
@@ -458,7 +456,7 @@ func ride(dt):
     for wheel in wheels:wheel.rotation.x-=speed*dt/(.264 if model==1 else .286)
 
 func follow(dt):
-    if hd:lens.material.set_shader_parameter("motion",clampf(absf(speed)/15.,0.,1.))
+    if hd:lens.material.set_shader_parameter("motion",0. if crisp else clampf(absf(speed)/32.,0.,.38))
     var step=drag*(1-exp(-dt*25.))
     drag-=step
     orbit+=step.x
@@ -493,6 +491,7 @@ func follow(dt):
     if square:
         if foot:plaza.world.combat.frame(dt,dir,d)
         plaza.world.blend(dt)
+        if plaza.life.seated:plaza.life.table_camera()
     if tet:
         lane.position.z=player.position.z
         petals.position=player.position+Vector3(0,3.18,-2.4)
@@ -510,8 +509,10 @@ func _process(dt):
     if hud.menu or finished or jobs.status==jobs.OFFER:return
     elapsed+=dt
     timer-=dt
+    if square and plaza.life.panel!="":return
     if square and plaza.walking:plaza.stroll(dt)
     else:ride(dt)
+    if square:plaza.life.tick(dt)
     jobs.update_trip(dt)
     follow(dt)
     if tet:

@@ -4,6 +4,7 @@ const PAINT=preload("res://mobile/paint.gd")
 const ACTOR=preload("res://cast.gd")
 const COLORS=["db6262","398477","f2d499","577e9b","e988be","ece1ce","765269","333745"]
 var g
+var life=preload("res://mobile/lakeside.gd").new()
 var people=[]
 var world=preload("res://mobile/square_world.gd").new()
 var cars=[]
@@ -112,6 +113,7 @@ func setup(game):
     for i in 16:
         var npc=actor(i%2==0,COLORS[i%8])
         npc.scale=Vector3.ONE*(.89+.025*(i%6))
+        npc.identity(g,i+1)
         people.append(npc)
     for i in 10:
         var bike=i%2==0
@@ -126,6 +128,8 @@ func setup(game):
         cars.append(car)
     preload("res://mobile/batch.gd").group(self)
     walker=actor(false,"fff9f2",true)
+    walker.identity(g,0)
+    life.setup(self)
     parked=Node3D.new()
     add_child(parked)
     add_child(world)
@@ -153,6 +157,7 @@ func enter():
     parked.position=Vector3(4.,.035,7.34)
     parked.rotation.y=-1.1
     walking=true
+    life.reset()
     greeted=-1
     time=1.13
     hello=0.
@@ -160,7 +165,9 @@ func enter():
     step(0.)
 
 func leave():
-    if loaded:world.reset()
+    if loaded:
+        life.reset()
+        world.reset()
     process_mode=Node.PROCESS_MODE_DISABLED
     if loaded and g.vehicle.get_parent()==parked:g.vehicle.reparent(g.player,false)
     walking=false
@@ -175,6 +182,7 @@ func nearby_auto():
 func distance():
     return 0. if nearby_auto() else g.player.position.distance_to(parked.position)
 func mount():
+    if life.seated or life.remaining>0.:return
     if world.fall.down:return
     if walking:
         if distance()>3.3:
@@ -245,13 +253,17 @@ func move(delta):
     else:g.speed=0.
 
 func stroll(dt):
+    if life.seated:
+        step(dt)
+        walker.sit_pose(life.eating,time)
+        return
     if world.fall.down:
         g.player.position=world.hero.position
         step(dt)
         return
     var stick=(g.hud.stick+Input.get_vector("ui_left","ui_right","ui_up","ui_down")).limit_length()
     var fast=g.hud.down("run") or Input.is_key_pressed(KEY_SHIFT)
-    g.speed=move_toward(g.speed,stick.length()*(4.58 if fast else 1.65),dt*11.)
+    g.speed=move_toward(g.speed,stick.length()*((5.2 if life.fed>0. else 4.58) if fast else 1.65),dt*11.)
     if stick.length()>.06:
         var target=g.yaw+g.orbit+(PI if g.mode==2 else 0.)+atan2(stick.x,-stick.y)
         facing=lerp_angle(facing,target,1.-exp(-dt*14.))

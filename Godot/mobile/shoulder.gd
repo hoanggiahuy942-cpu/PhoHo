@@ -7,6 +7,11 @@ var gun=preload("res://mobile/aim.gd").new()
 var prop:=Node3D.new()
 var aiming:=false
 var pending:=false
+var flash_time:=0.
+var sound:=AudioStreamPlayer.new()
+var extension:=Node3D.new()
+var weapon:=0
+var ready_pose:=false
 var recoil:=0.
 var shine:=OmniLight3D.new()
 
@@ -31,6 +36,30 @@ func setup(stage):
     part(Vector3(.058,.065,.255),Vector3(0,.05,-.078),"222734")
     part(Vector3(.052,.124,.069),Vector3.ZERO,"343032").rotation.x=-.21
     part(Vector3(.016,.014,.027),Vector3(0,.089,-.177),"c27439")
+    prop.add_child(extension)
+    part(Vector3(.064,.081,.28),Vector3(0,.054,-.327),"333b47").reparent(extension,false)
+    part(Vector3(.047,.152,.072),Vector3(0,-.051,-.161),"151825").reparent(extension,false)
+    part(Vector3(.035,.042,.14),Vector3(0,.055,-.53),"1e2229").reparent(extension,false)
+    extension.hide()
+    # Tiếng nổ ngắn được tổng hợp một lần, dùng chung khi giữ nút.
+    add_child(sound)
+    var wav=AudioStreamWAV.new()
+    wav.format=AudioStreamWAV.FORMAT_16_BITS
+    wav.mix_rate=22050
+    var buf=PackedByteArray()
+    buf.resize(11024)
+    var rng=RandomNumberGenerator.new()
+    rng.seed=95
+    var low=0.
+    for i in 5512:
+        var t=i/22050.
+        var noise=rng.randf_range(-1.,1.)
+        low=lerpf(low,noise,.24)
+        var burst=noise*exp(-t*96.)+.88*low*exp(-t*21.)+.5*sin(520*t)*exp(-t*27.)
+        buf.encode_s16(i*2,clampi(int(burst*14200.),-32767,32767))
+    wav.data=buf
+    sound.stream=wav
+    sound.max_polyphony=3
     gun.camera=g.camera
     gun.actor=stage.hero
     gun.ray=stage.child(self,RayCast3D.new())
@@ -69,10 +98,19 @@ func setup(stage):
     add_child(gun)
     reset()
 
+func equip(index):
+    weapon=index
+    extension.visible=index==1
+    gun.interval=.093 if index==1 else .21
+    gun.muzzle.position.z=-.606 if index==1 else -.224
+    sound.pitch_scale=1.24 if index==1 else 1.
+
 func reset():
     aiming=false
     pending=false
     recoil=0.
+    ready_pose=false
+    flash_time=0.
     gun.weight=0.
     prop.hide()
     shine.hide()
@@ -81,6 +119,9 @@ func reset():
 func toggle():
     if !world.plaza.walking or world.fall.down:return
     aiming=!aiming
+    ready_pose=false
+    flash_time=0.
+    print("PHOHO_AIM ",aiming)
     pending=false
     if aiming:
         if g.mode==2:g.orbit+=PI
@@ -89,12 +130,33 @@ func toggle():
 
 func _physics_process(dt):
     if !g.square or g.hud.menu or !world.plaza.walking or world.fall.down:return
-    var trigger=aiming and (pending or g.hud.down("fire"))
-    if trigger and gun.cooldown<=dt:recoil=1.
+    # Chờ nòng vào vị trí và hồi cò trước khi lấy lần chạm ra khỏi hàng đợi.
+    var trigger=aiming and ready_pose and (pending or g.hud.down("fire"))
+    var before=gun.shots
     gun.tick(dt,aiming,trigger)
-    pending=false
-    recoil=maxf(0.,recoil-dt*10.)
-    shine.visible=recoil>.45
+    flash_time=maxf(0.,flash_time-dt)
+    recoil=maxf(0.,recoil-dt*7.)
+    if gun.shots!=before:
+        pending=false
+        recoil=1.
+        flash_time=.115
+        sound.play()
+        if gun.shots==1:print("PHOHO_FIRE ",gun.shots)
+    shine.visible=aiming and recoil>.45
+
+func feedback(ui,center):
+    ui.label(("M9" if weapon==0 else "K9")+"   •   "+str(gun.shots),ui.w-111,ui.h-214,19,ui.SUN,.5)
+    if flash_time<=0.:return
+    var start=gun.muzzle.global_position
+    if !g.camera.is_position_behind(start):
+        var a=g.camera.unproject_position(start)
+        var b=center if g.camera.is_position_behind(gun.endpoint) else g.camera.unproject_position(gun.endpoint)
+        ui.draw_line(a,a.lerp(b,.87),Color(1,.8,.33,flash_time*5.),2.,true)
+        ui.draw_circle(a,flash_time*148.,Color(1,.48,.11,.65))
+        ui.draw_circle(a,flash_time*71.,Color("fffad4"))
+    if gun.impacted:
+        for v in [Vector2(1,1),Vector2(1,-1),Vector2(-1,1),Vector2(-1,-1)]:
+            ui.draw_line(center+v*7,center+v*15,Color("ff664b"),4.,true)
 
 func frame(_dt,dir,d):
     var w=gun.weight
@@ -116,6 +178,7 @@ func frame(_dt,dir,d):
     var grip=g.player.position+Vector3.UP*1.34+right*.113+(-dir*cos(pitch)+Vector3.UP*sin(pitch))*(.57-recoil*.05)
     prop.global_position=grip
     prop.look_at(grip+toward,Vector3.UP)
+    ready_pose=true
     # Giải hai đoạn cánh tay, uốn khuỷu trong shader tay áo.
     for i in 2:
         var arm=actor.arms[i]

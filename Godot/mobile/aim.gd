@@ -13,6 +13,10 @@ extends Node
 @export var right_goal: Node3D
 var weight:=0.
 var cooldown:=0.
+var interval:=.17
+var shots:=0
+var impacted:=false
+var endpoint:=Vector3.ZERO
 var marks: Array[MeshInstance3D]=[]
 var cursor:=0
 
@@ -60,7 +64,10 @@ func tick(dt:float,aiming:bool,fire:bool):
     left_goal.global_position=pivot+basis.x*.065+forward*.61
     for target in [chest_goal,right_goal,left_goal]:target.global_basis=basis
     if !fire or cooldown>0.:return
-    cooldown=.17
+    cooldown=interval
+    shots+=1
+    impacted=false
+    endpoint=point
     flash.restart()
     flash.emitting=true
     get_tree().call_group("pedestrians","gunshot",actor.global_position)
@@ -70,12 +77,14 @@ func tick(dt:float,aiming:bool,fire:bool):
     var shot:=PhysicsRayQueryParameters3D.create(muzzle.global_position,point+offset.normalized()*.05,ray.collision_mask,[actor.get_rid()])
     var hit:=actor.get_world_3d().direct_space_state.intersect_ray(shot)
     if hit.is_empty():return
+    endpoint=hit.position
     var obj:Node=hit.collider
     var impulse:=offset.normalized()*25.
     var parent:=obj
     while parent:
         var limp:=parent.get_node_or_null("Limp")
         if limp and limp.has_method("hit"):
+            impacted=true
             limp.hit(impulse,obj as PhysicalBone3D)
             return
         parent=parent.get_parent()

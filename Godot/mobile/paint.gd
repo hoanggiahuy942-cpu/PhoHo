@@ -7,6 +7,7 @@ static func apply(item: MeshInstance3D, key: StringName, value: Variant):
         var source:=item.mesh.surface_get_material(0) as ShaderMaterial
         var next:=source.duplicate() as ShaderMaterial
         if mat:
+            next.set_shader_parameter("profile",mat.get_shader_parameter("profile"))
             next.set_shader_parameter("palette",mat.get_shader_parameter("palette"))
         item.material_override=next
         item.set_meta(&"paint_mesh",item.mesh)

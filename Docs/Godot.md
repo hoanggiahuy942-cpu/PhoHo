@@ -1,5 +1,15 @@
 # Phố Hồ · Hồ Gươm trên Android
 
+## Bản 0.15.0 – Quán ven hồ
+
+- Chọn **NHIỆM VỤ** khi đi bộ ở quảng trường. Chạm điểm đến để tới trước cửa rồi bước vào. Bạn cũng có thể tự đi bộ tới sáu quán ở bờ hồ.
+- Phở Mai và Cơm Nhà có thực đơn sáng và tối riêng, mỗi quán ba món. Ngồi vào bàn, gọi món rồi ăn. Ăn xong sẽ chạy nhanh hơn trong 150 giây. Chợ bán rau và cam. May An cho mua và mặc lại áo. Cửa hàng vũ khí bán K9 bắn nhanh và cho đổi lại M9 miễn phí.
+- Nhiệm vụ đi từ quán phở tới chợ, giao hàng, mua áo rồi chọn một trong hai kết thúc tại ngân hàng. Nhánh cướp ngân hàng có báo động 35 giây. Chạy về điểm hẹn bên đài phun nước để nhận tiền. Nếu ngã hoặc hết giờ, bạn mất túi. Tính năng này là thử thách trong game. Tiền, chương truyện, đồ đã mua và lựa chọn kết thúc lưu trên máy.
+- Để bắn khi đi bộ, chạm NGẮM rồi chạm hoặc giữ BẮN. Số cạnh tên súng là số phát đã bắn trong phiên. Vệt sáng, âm thanh và dấu trúng hỗ trợ nhận biết trên màn hình nhỏ. Độ nét cao giới hạn chiều ngang ở 1920 px và tắt nhòe chuyển động. Độ nét vừa giới hạn ở 1056 px. Hai mức độc lập với hiệu ứng Điện ảnh.
+- Các cửa hàng và tình tiết là hư cấu trong khu quảng trường. Bản đồ OSM, phố Tết và dự án Unity riêng chưa có các tính năng mới này.
+
+## Bản 0.14.1
+
 [Bản thử nghiệm 0.14.1](https://github.com/hoanggiahuy942-cpu/PhoHo/releases/tag/godot-0.14.1) dùng Godot 4.7.2, cho Android ARM64 và máy ảo x86_64. Mỗi APK có tên gói riêng để giữ lại dữ liệu 0.14. Chỉ bản vượt qua kiểm tra hình ảnh và cảm ứng trên máy ảo Android 12 mới được đưa vào Release.
 
 | Tệp | Biểu tượng trên máy | Đồ họa |

@@ -141,12 +141,13 @@ def bus():
 def bake(f):
     # Tách lốp khỏi thân để xoay theo từng bánh VehicleWheel3D.
     from motors import car, wheel
+    import riverside
     def tyre(r):
         for a,b,c,col in wheel(0,0,r,1):
             yield (*((x,y-r,z) for x,y,z in (a,b,c)),col)
     vehicles=[('Chassis'+str(i),car(i,False)) for i in range(4)]
     vehicles.extend([('Rim',tyre(.337)),('RimLow',tyre(.307))])
-    for name,geo in vehicles+[('Fountain',pool()),('Terrace',balcony()),('Square',ground()),('PortraitM',portrait()),('PortraitF',portrait(True)),('SleeveL',sleeve(True)),('SleeveR',sleeve(False)),('Sling',accessories()),('RideGuest',passenger()),('Bench',bench()),('Bus',bus()),('LegDark',trousers()),('RidePolo',rider()),('LegBent',seated())]+[('Facade'+str(i),upper(i)) for i in range(4)]:
+    for name,geo in riverside.entries()+vehicles+[('Fountain',pool()),('Terrace',balcony()),('Square',ground()),('PortraitM',portrait()),('PortraitF',portrait(True)),('SleeveL',sleeve(True)),('SleeveR',sleeve(False)),('Sling',accessories()),('RideGuest',passenger()),('Bench',bench()),('Bus',bus()),('LegDark',trousers()),('RidePolo',rider()),('LegBent',seated())]+[('Facade'+str(i),upper(i)) for i in range(4)]:
         verts=bytearray()
         inks=bytearray()
         for a,b,c,col in geo:

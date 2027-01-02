@@ -77,3 +77,29 @@ func pose(speed,dt,t,wave=false,distance=0.):
         if wave and i==1:
             arm.rotation.x=.94
             arm.rotation.z=1.97+.27*sin(7.*t)
+
+func identity(g,index):
+    # Thay đổi đường hàm, xương gò má và độ cao của mặt theo từng nhân vật.
+    var profile=Vector3(sin(index*3.2+1.),cos(index*1.7),sin(index*2.31))
+    PAINT.apply(body,"profile",profile)
+    for part in arms:
+        PAINT.apply(part,"profile",profile)
+    if index%4==1 or index==0:
+        g.spawn(body,"Specs").visibility_range_end=10.
+    if narrow and index%3!=0:
+        g.spawn(body,"Bun").visibility_range_end=14.
+
+func sit_pose(eating,t):
+    var lift=.5-.5*cos((2.4-eating)*TAU/1.2) if eating>0 else 0.
+    body.position.y=-.33
+    body.rotation.x=-.11-lift*.09
+    body.position.z=.12
+    for i in 2:
+        legs[i].position.y=.51
+        legs[i].rotation.x=1.54
+        PAINT.apply(legs[i],"flex",Vector2(.397,-1.54))
+        arms[i].position.y=.96
+        arms[i].position.z=-.034
+        arms[i].rotation.y=-.31*lift if i==1 else .06
+        arms[i].rotation.x=.81 if i==0 else .87+lift*.044
+        PAINT.apply(arms[i],"flex",Vector2(.3,.87 if i==0 else .9+lift*1.38))

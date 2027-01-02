@@ -17,13 +17,32 @@ trap 'adb logcat -d | grep -Ei "godot|PHOHO|fatal exception|fatal signal|Android
 for i in {1..78}; do
     sleep 2
     adb shell pidof "$pkg" >/dev/null
-    adb logcat -d -s godot >> /tmp/start.log
+    adb logcat -d -s godot > /tmp/start.log
     if grep -q 'PHOHO_PLAYABLE' /tmp/start.log; then break; fi
 done
 sleep 2
 adb exec-out screencap -p > "$pkg.png"
 grep -m1 'PHOHO_PLAYABLE' /tmp/start.log
 if [[ $pkg == *.vk ]]; then grep -m1 'PHOHO_PLAYABLE mobile' /tmp/start.log; fi
+# Test touch-only aim and a tap shorter than the cooldown. The marker comes
+# from the shot counter after gun.tick, never from the input handler.
+wait_game_log() {
+    for n in {1..28}; do
+        adb logcat -d -s godot > /tmp/input.log
+        if grep -F "$1" /tmp/input.log; then return 0; fi
+        sleep 1
+    done
+    tail -40 /tmp/input.log
+    return 1
+}
+adb shell input touchscreen tap 1022 531
+wait_game_log 'PHOHO_AIM true'
+adb shell input touchscreen tap 1181 534
+wait_game_log 'PHOHO_FIRE 1'
+sleep 3
+adb exec-out screencap -p > "$pkg-fire.png"
+adb shell input touchscreen tap 1022 531
+wait_game_log 'PHOHO_AIM false'
 # Đợi máy ảo vẽ xong sau khi chạm. Một khung hình phần mềm có thể tốn vài giây.
 adb shell input touchscreen swipe 103 55 103 55 180
 for i in {1..20}; do
