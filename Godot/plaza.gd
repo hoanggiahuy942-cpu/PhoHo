@@ -4,7 +4,9 @@ const ACTOR=preload("res://cast.gd")
 const COLORS=["db6262","398477","f2d499","577e9b","e988be","ece1ce","765269","333745"]
 var g
 var people=[]
+var world=preload("res://mobile/square_world.gd").new()
 var cars=[]
+var roadside=[]
 var obstacles=[]
 var stops=[]
 var fountain
@@ -98,8 +100,9 @@ func setup(game):
         var bike=add_prop(["Street1","Street4","Street5"][i%3],-8-i*1.31,19.8,2.46+.14*sin(i),38)
         obstacle(bike.position.x,19.8,.81)
     for x in [-31,27,37]:
-        add_prop("Car"+str(abs(x)%4),x,16,PI/2,54)
-        obstacle(x,16,1.88)
+        var variant=absi(x)%4
+        var auto=add_prop("Car"+str(variant),x,16,PI/2,54)
+        roadside.append([auto,variant])
     add_prop("Bus",33,-15.9,-PI/2,68)
     stops.append(Rect2(28.,14.25,10.,3.3))
     add_prop("Banh",-6,-20.7,0,42)
@@ -108,17 +111,7 @@ func setup(game):
     for i in 16:
         var npc=actor(i%2==0,COLORS[i%8])
         npc.scale=Vector3.ONE*(.89+.025*(i%6))
-        var pos=Vector3(0,.034,0)
-        var length=11.+i%4
-        if i<3:
-            pos=Vector3.ZERO
-        elif i<10:
-            pos.x=-33+(i-3)*10
-            pos.z=23.+i%4*1.93
-        else:
-            pos.x=-36+(i-10)*13
-            pos.z=-18.66-(i%2)*2.27
-        people.append([npc,pos,length,2.82 if i==4 or i==8 else .93+.14*(i%4),0.])
+        people.append(npc)
     for i in 10:
         var bike=i%2==0
         var car=add_prop(["Street1","Street5","Street4"][i%3] if bike else "Car"+str((i>>1)%4),0,0,0,57)
@@ -134,6 +127,8 @@ func setup(game):
     walker=actor(false,"fff9f2",true)
     parked=Node3D.new()
     add_child(parked)
+    add_child(world)
+    world.setup(self)
 
 func shop(x,z,a,index):
     var dir=Vector2(sin(a),cos(a))
@@ -147,48 +142,71 @@ func shop(x,z,a,index):
     else:stops.append(Rect2(x-3.51-dir.x*3.43,-z-3.5,7.02,7.))
 
 func enter():
+    process_mode=Node.PROCESS_MODE_INHERIT
     if !loaded:setup(get_parent())
+    else:world.reset()
     g.player.position=Vector3(1.87,.037,7.35)
     g.yaw=.054
     facing=g.yaw
-    g.vehicle.reparent(parked,false)
+    if g.vehicle.get_parent()!=parked:g.vehicle.reparent(parked,false)
     parked.position=Vector3(4.,.035,7.34)
     parked.rotation.y=-1.1
     walking=true
-    for person in people:person[4]=0.
+    greeted=-1
     time=1.13
     hello=0.
     g.rebike()
     step(0.)
 
 func leave():
+    if loaded:world.reset()
+    process_mode=Node.PROCESS_MODE_DISABLED
     if loaded and g.vehicle.get_parent()==parked:g.vehicle.reparent(g.player,false)
     walking=false
 
-func distance():return g.player.position.distance_to(parked.position)
+func nearby_auto():
+    for item in roadside:
+        if !item[0].visible:continue
+        var offset=item[0].to_local(g.player.position)
+        if absf(offset.x)<2.78 and absf(offset.z)<1.96:return item
+    return []
+
+func distance():
+    return 0. if nearby_auto() else g.player.position.distance_to(parked.position)
 func mount():
+    if world.fall.down:return
     if walking:
         if distance()>3.3:
             g.message("Đến gần xe để lên xe")
             return
+        var option=nearby_auto()
+        if option:
+            option[0].hide()
+            option[2].disabled=true
+            parked.transform=option[0].transform
+            world.variant=option[1]
+            g.model=3
         g.player.position=parked.position
         g.yaw=-parked.rotation.y
         g.vehicle.reparent(g.player,false)
     else:
-        if absf(g.speed)>.45:
+        if absf(g.speed)>.45 or (world.car and world.car.linear_velocity.length()>.55):
             g.message("Phanh để xuống xe")
             return
         var normal=Vector3(cos(g.yaw),0,sin(g.yaw))*(1.57 if g.model==3 else .97)
-        var target=g.player.position+normal
-        if blocked(target,.32):target=g.player.position-normal
+        var target=g.player.position-normal
+        if blocked(target,.32):target=g.player.position+normal
         if blocked(target,.32):
             g.message("Hãy đỗ ở chỗ thoáng hơn")
             return
         parked.position=g.player.position
         parked.rotation.y=-g.yaw
-        g.vehicle.reparent(parked,false)
+        if g.vehicle.get_parent()!=parked:g.vehicle.reparent(parked,false)
         g.player.position=target
         facing=g.yaw
+    world.combat.reset()
+    world.source=g.camera.global_transform
+    world.transition=.4
     walking=!walking
     g.hud.clear_inputs()
     g.steering=0.
@@ -201,6 +219,10 @@ func mount():
 
 func blocked(p,pad):
     if absf(p.x)>51.-pad or p.z>33.74-pad or p.z< -21.7+pad:return true
+    for item in roadside:
+        if !item[0].visible:continue
+        var local=item[0].to_local(p)
+        if absf(local.x)<1.+pad and absf(local.z)<world.LENGTH[item[1]]+pad:return true
     for c in obstacles:
         if (p.x-c.x)**2+(p.z-c.z)**2<(c.y+pad)**2:return true
     for rect in stops:
@@ -210,6 +232,10 @@ func blocked(p,pad):
 func move(delta):
     var pad=.25 if walking else 1.15 if g.model==3 else .55
     var origin=g.player.position
+    if walking and g.model==3:
+        var before=parked.to_local(origin)
+        var after=parked.to_local(origin+delta)
+        if absf(after.x)<1.1 and absf(after.z)<world.LENGTH[world.variant]+.2 and after.length()<before.length():return
     if !blocked(origin+delta,pad):
         g.player.position+=delta
     elif walking:
@@ -218,13 +244,21 @@ func move(delta):
     else:g.speed=0.
 
 func stroll(dt):
+    if world.fall.down:
+        g.player.position=world.hero.position
+        step(dt)
+        return
     var stick=(g.hud.stick+Input.get_vector("ui_left","ui_right","ui_up","ui_down")).limit_length()
     var fast=g.hud.down("run") or Input.is_key_pressed(KEY_SHIFT)
     g.speed=move_toward(g.speed,stick.length()*(4.58 if fast else 1.65),dt*11.)
     if stick.length()>.06:
         var target=g.yaw+g.orbit+(PI if g.mode==2 else 0.)+atan2(stick.x,-stick.y)
         facing=lerp_angle(facing,target,1.-exp(-dt*14.))
-    var delta=Vector3(sin(facing),0,-cos(facing))*g.speed*dt
+    var heading=facing
+    if world.combat.aiming:
+        facing=g.yaw+g.orbit
+        heading=facing+atan2(stick.x,-stick.y)
+    var delta=Vector3(sin(heading),0,-cos(heading))*g.speed*dt
     move(delta)
     step(dt)
 
@@ -232,42 +266,13 @@ func step(dt):
     time+=dt
     hello-=dt
     walker.visible=walking
-    if walking:
-        walker.position=g.player.position
+    if walking and !world.fall.down:
+        world.hero.position=g.player.position
         walker.rotation.y=-facing
         walker.pose(g.speed,dt,time)
     near=-1
     vendor=walking and g.player.position.distance_to(Vector3(-7.85,0,20.33))<3.05
-    var best=3.1
-    for i in people.size():
-        var entry=people[i]
-        var npc=entry[0]
-        var origin=entry[1]
-        var radius=entry[2]
-        var speed=entry[3]
-        var wave=hello>0 and i==greeted
-        if wave:entry[4]+=dt
-        var t=(time-entry[4])*speed+i*2.67
-        var angle
-        if i<3:
-            var r=6.1+i*.89
-            var a=t/r+2.19*i+1.
-            npc.position=Vector3(sin(a)*r,.038,cos(a)*r)
-            angle=a-PI*.5
-        else:
-            var k=fposmod(t,4*radius)
-            npc.position=origin+Vector3.RIGHT*(absf(2*radius-k)-radius)
-            angle=PI*.5 if k<2*radius else -PI*.5
-        var dist=npc.position.distance_to(g.player.position)
-        if walking and dist<best:
-            near=i
-            best=dist
-        if dist>34:continue
-        if wave:
-            var gap=g.player.position-npc.position
-            angle=-atan2(gap.x,-gap.z)
-        npc.rotation.y=angle if dt==0 else lerp_angle(npc.rotation.y,angle,1.-exp(-9.*dt))
-        npc.pose(0. if wave else speed,dt,time+i,wave,dist)
+    world.pedestrian_step(dt)
     for i in cars.size():
         var car=cars[i]
         var lane=i%2
@@ -275,12 +280,17 @@ func step(dt):
         var a=time*(.49-lane*.088)+floori(i*.5)*TAU/5+lane*.42
         car.position=Vector3(sin(a)*r,.008,cos(a)*r)
         car.rotation.y=a-PI*.5
+        if dt>0. and walking and !world.fall.down:
+            var rel=car.to_local(g.player.position)
+            if absf(rel.x)<(.53 if lane==0 else 1.03) and absf(rel.z)<(1.13 if lane==0 else 2.12):
+                world.stumble(-car.basis.z*41.)
         car.rotation.z=.112 if lane==0 else .016
         car.set_instance_shader_parameter("brake",smoothstep(.77,1.,sin(a*2.)))
 
 var greeted=-1
 func greet():
     if near<0:return
+    world.crowd[near].idle()
     greeted=near
     hello=1.85
     g.message(npc_lines[near%4])

@@ -1,12 +1,18 @@
 # Phố Hồ · Hồ Gươm
 
-**[Tải APK Godot 0.13 cho Android ARM64](https://github.com/hoanggiahuy942-cpu/PhoHo/releases/download/godot-0.13/PhoHo-Godot.apk)** · [Trang phát hành và SHA-256](https://github.com/hoanggiahuy942-cpu/PhoHo/releases/tag/godot-0.13) · [Hướng dẫn](Docs/Godot.md)
+**[Tải APK Godot 0.14 cho Android ARM64](https://github.com/hoanggiahuy942-cpu/PhoHo/releases/download/godot-0.14/PhoHo-Godot.apk)** · [Trang phát hành và SHA-256](https://github.com/hoanggiahuy942-cpu/PhoHo/releases/tag/godot-0.14) · [Hướng dẫn](Docs/Godot.md)
 
 Mở game để đến **quảng trường Đông Kinh Nghĩa Thục**. Kéo cần bên trái để đi, giữ thêm **CHẠY** để chạy. Vuốt vùng trống để xoay góc nhìn. Đi vòng qua đài phun nước, chào người qua đường hoặc quay lại phía hàng cây để ra bờ Hồ Gươm. Nhấn **LÊN XE** cạnh xe máy màu xanh. Phanh trước khi xuống hoặc đổi xe.
 
+Trong **Quảng trường**, chạm **NGẮM** rồi giữ **BẮN**. Có thể vừa kéo cần trái vừa vuốt ngón bắn để chỉnh hướng. Chạm **HẠ SÚNG** để trở lại đi bộ. Nút **NGÃ** thử ngã vật lý và tự đứng dậy sau khoảng ba giây. Đến cạnh một trong ba ô tô đỗ bên dãy cửa hàng để **LÁI Ô TÔ**. Giữ **PHANH TAY** khi cua để giảm độ bám hai bánh sau.
+
+| Ngắm qua vai | Điều khiển ô tô |
+| --- | --- |
+| ![Ngắm qua vai](Docs/Aim14.jpg) | ![Ô tô tại quảng trường](Docs/Car14.jpg) |
+
 Khi dừng xe máy, bấm **XE ÔM → NHẬN CUỐC**. Chọn **ĐỔI XE** đến khi có ô tô để chạy **TAXI**. Đi theo mũi tên, phanh trong vòng xanh rồi đón khách. Dừng trong vòng vàng để trả khách và nhận tiền. Để chạy tuyến dài trên đường phố, chọn **HÀ NỘI → Hồ Gươm**.
 
-![Quảng trường trong Godot Mobile](Docs/Plaza13.jpg)
+![Quảng trường trong Godot Mobile](Docs/Play14.jpg)
 
 | Nhân vật và người đi đường | Bờ hồ |
 | --- | --- |
@@ -20,9 +26,9 @@ Bấm **HÀ NỘI** để trở lại **QUẢNG TRƯỜNG**, mở chặng **PH�
 | --- | --- |
 | ![Chở khách](Docs/Trip13.jpg) | ![Taxi](Docs/Taxi13.jpg) |
 
-Đây là bản thử nghiệm Godot 4.7.2 Mobile, chạy ngoại tuyến, ưu tiên Android 11 trở lên. Chế độ đi bộ nằm trong khu quảng trường dựng riêng. Nếu đã cài Godot 0.12 hoặc 0.12.1, chữ ký thử nghiệm có thể khác. Gỡ ứng dụng sẽ xóa dữ liệu cục bộ. Không cần gỡ **Phố Hồ Lite**.
+Đây là bản thử nghiệm Godot 4.7.2 Mobile, chạy ngoại tuyến, ưu tiên Android 11 trở lên. Chế độ đi bộ nằm trong khu quảng trường dựng riêng. **Phố Hồ 0.14** cài riêng với bản 0.13 và Lite. Có thể giữ lại cả hai ứng dụng. Dữ liệu cũ không tự chuyển sang bản mới.
 
-[Bộ mã và hướng dẫn kỹ thuật cho GLB, vật lý và AI trên Android](Docs/MobileRig.md) nằm riêng với phần chơi hiện tại.
+[Hệ thống nhân vật, vật lý và AI](Docs/MobileRig.md) có phần hướng dẫn thay mẫu nhân vật hiện tại bằng GLB riêng.
 
 Cảnh và chuyển động được dựng trong game. Ảnh trên chụp từ Vulkan Mobile trên máy tính. Tốc độ khung hình thực tế phụ thuộc thiết bị. Mạng đường và khối nhà dựa trên © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/). Xem [dữ liệu phái sinh, cách dựng lại và giới hạn mô phỏng](Docs/Godot.md).
 

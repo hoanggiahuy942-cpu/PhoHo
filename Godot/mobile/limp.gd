@@ -10,6 +10,8 @@ extends Node
 var down := false
 var layer: int
 var mask: int
+var generation:=0
+var recovery: Tween
 
 func _ready():
     if simulator:
@@ -21,6 +23,7 @@ func hit(impulse: Vector3, bone: PhysicalBone3D=null):
     if down:
         if is_instance_valid(bone):bone.apply_impulse(impulse)
         return
+    var ticket:=generation
     down=true
     layer=actor.collision_layer
     mask=actor.collision_mask
@@ -31,13 +34,12 @@ func hit(impulse: Vector3, bone: PhysicalBone3D=null):
     if tree:tree.active=false
     simulator.influence=1.
     simulator.physical_bones_start_simulation()
-    var start:=Time.get_ticks_msec()
     await get_tree().physics_frame
-    if !is_inside_tree():return
+    if !is_inside_tree() or generation!=ticket:return
     var part:=bone if is_instance_valid(bone) else hips
     part.apply_impulse(impulse)
-    await get_tree().create_timer(maxf(0.,3.-(Time.get_ticks_msec()-start)*.001),false,true).timeout
-    if !is_inside_tree():return
+    await get_tree().create_timer(3.,false,true).timeout
+    if !is_inside_tree() or generation!=ticket:return
     # Tìm mặt đất dưới hông và kiểm tra khoảng trống trước khi bật lại capsule.
     var space:=actor.get_world_3d().direct_space_state
     var p:=hips.global_position
@@ -55,13 +57,22 @@ func hit(impulse: Vector3, bone: PhysicalBone3D=null):
     if recover_clip and recover_clip.has_animation("GetUp"):
         recover_clip.play("GetUp",.1)
     elif tree:tree.active=true
-    var tween:=create_tween()
-    tween.tween_property(simulator,"influence",0.,.55).set_trans(Tween.TRANS_SINE)
-    await tween.finished
+    recovery=create_tween()
+    recovery.tween_property(simulator,"influence",0.,.55).set_trans(Tween.TRANS_SINE)
+    await recovery.finished
+    if generation!=ticket:return
     simulator.physical_bones_stop_simulation()
     if recover_clip and recover_clip.is_playing() and recover_clip.current_animation=="GetUp":
         await get_tree().create_timer(maxf(0.,recover_clip.current_animation_length-recover_clip.current_animation_position),false).timeout
     if tree:tree.active=true
+    if generation==ticket:restore()
+
+func restore():
+    if !down:return
+    generation+=1
+    if recovery and recovery.is_running():recovery.kill()
+    simulator.physical_bones_stop_simulation()
+    simulator.influence=0.
     actor.collision_layer=layer
     actor.collision_mask=mask
     capsule.set_deferred("disabled",false)

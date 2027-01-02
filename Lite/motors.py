@@ -71,7 +71,7 @@ def plate(z,y,w,bike=False):
                 ww=.0036 if a else length*.359;hh=ht*.268 if a else .0036
                 yield from quad((u-ww,v-hh,z-.017),(u+ww,v-hh,z-.017),(u+ww,v+hh,z-.017),(u-ww,v+hh,z-.017),(21,28,33))
 
-def car(k):
+def car(k, wheels=True):
     a=[1.604,2.362,2.269,2.39][k];w=[.857,.967,.915,.962][k]
     h=[1.626,1.686,1.446,1.789][k];roof=0xe1dfcf if k==0 else [0,0x10938e,0xc5c4bf,0xa9272b][k]
     col=0xffb632 if k==0 else roof
@@ -111,7 +111,7 @@ def car(k):
         yield from oval(s*w*1.074,hood+.08,nose-.295,.097,.042,.043,0x515a60,9,3)
         yield from box(s*w*.993,.386,0,.069,.107,wheelbase*1.58,dark)
         for dz in (-wheelbase,wheelbase):
-            yield from wheel(s*w*.949,dz,r,s)
+            if wheels:yield from wheel(s*w*.949,dz,r,s)
             for j in range(8):
                 def arch(t):
                     angle=t*pi/8

@@ -46,8 +46,8 @@ func _physics_process(dt):
     var oppose:=along*throttle<-.7
     var target:=0.
     if occupied and !braking and !oppose and !handbrake:
-        target=throttle*(480. if throttle>0. else 270.)*(1.-smoothstep(25.,37.,speed))
-    engine_force=move_toward(engine_force,target,dt*1700.)
+        target=throttle*(3650. if throttle>0. else 2100.)*(1.-smoothstep(25.,37.,speed))
+    engine_force=0. if braking or handbrake or oppose else move_toward(engine_force,target,dt*15500.)
     brake=32. if !occupied or braking or oppose else 1.15 if absf(throttle)<.05 else 0.
     for wheel in [rear_left,rear_right]:
         wheel.wheel_friction_slip=lerpf(wheel.wheel_friction_slip,1.48 if occupied and handbrake else 3.8,1.-exp(-7.*dt))

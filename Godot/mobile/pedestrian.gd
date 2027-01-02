@@ -65,12 +65,16 @@ func panic(origin:Vector3):
     if away.is_zero_approx():away=global_basis.x
     threat=origin
     var best:=-INF
-    for yaw in [0.,1.1,-1.1]:
-        var candidate:=NavigationServer3D.map_get_closest_point(map,global_position+away.rotated(Vector3.UP,yaw)*14.)
-        var dist:=candidate.distance_squared_to(origin)
-        if dist>best:
-            best=dist
-            agent.target_position=candidate
+    # Chỉ chọn điểm cùng tuyến để không chạy từ vỉa hè sang đảo giao thông.
+    if !points.is_empty():
+        for point in points:
+            var offset=point.global_position-global_position
+            var score=offset.dot(away)-.15*offset.length()
+            if score>best:
+                best=score
+                agent.target_position=point.global_position
+    else:
+        agent.target_position=NavigationServer3D.map_get_closest_point(map,global_position+away*14.)
     state=State.PANIC
     wait=4.
     play("Run")
@@ -90,7 +94,7 @@ func _physics_process(dt):
         interval=.23
         var cam:=get_viewport().get_camera_3d()
         var dist:=global_position.distance_squared_to(cam.global_position) if cam else 0.
-        active=dist<55.*55. and (visible_now or dist<15.*15. or state==State.PANIC)
+        active=dist<34.*34. and (visible_now or dist<15.*15. or state==State.PANIC)
         agent.avoidance_enabled=active and dist<22.*22.
         if active:
             for car in get_tree().get_nodes_in_group("cars"):
@@ -114,7 +118,7 @@ func _physics_process(dt):
     else:_safe(desired)
 
 func _safe(v:Vector3):
-    if !active or (ragdoll and ragdoll.down):return
+    if !can_process() or !active or (ragdoll and ragdoll.down):return
     var dt:=get_physics_process_delta_time()
     velocity.x=v.x
     velocity.z=v.z

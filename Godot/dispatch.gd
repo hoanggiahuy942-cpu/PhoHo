@@ -92,6 +92,9 @@ func offer():
         if route[i-1]==pickup:boarded=true
         if boarded:distance+=route[i-1].distance_to(route[i])
     quoted=fare(distance)
+    if g.square and g.plaza.world.car:
+        g.plaza.world.car.throttle=0.
+        g.plaza.world.car.braking=true
     status=OFFER
     g.hud.clear_inputs()
     g.speed=0

@@ -1,6 +1,13 @@
 # Tích hợp GLB và vật lý cho Phố Hồ trên Android
 
-**Phạm vi.** [Bản 0.13 chơi ngay](Godot.md) dùng lưới MakeHuman đã nướng, điều khiển xe kiểu arcade và dữ liệu đường ngoại tuyến. Các script trong [mobile](../Godot/mobile/) là bộ tích hợp riêng cho GLB, cần gắn đúng node trong scene mới. Chỉ [batch.gd](../Godot/mobile/batch.gd) đang được gọi trực tiếp từ quảng trường. Chưa có tệp GLB của bạn để xác nhận tên xương, lớp hoạt ảnh, trục tay và tỉ lệ. Đã thử bằng Godot 4.7.2. Mã nhắm tới API Godot 4.3 trở lên. Dùng Mobile Renderer với Vulkan, khung ngang, 1280 × 720, stretch canvas_items, aspect expand.
+[Bản Android 0.14](Godot.md) đã tích hợp bốn hệ thống dưới đây ở Quảng trường. Các mục tiếp theo hướng dẫn cách chuyển sang nhân vật GLB tùy chỉnh.
+
+- [square_world.gd](../Godot/mobile/square_world.gd) tạo lớp va chạm cho cảnh tĩnh (1), NPC (2), ô tô (4), xương (8) và ranh giới ô tô (16). Ba vùng dẫn đường phục vụ 16 [khách bộ hành](../Godot/mobile/pedestrian.gd). Bộ tránh nhau bật trong phạm vi 22 m cho NPC hoạt động. Ngoài khung hình, chỉ xử lý người ở gần hoặc đang chạy trốn trong bán kính 34 m.
+- [street_rig.gd](../Godot/mobile/street_rig.gd) nối các lưới MakeHuman đã nướng với năm xương vật lý qua [limp.gd](../Godot/mobile/limp.gd). Chỉ cấp phát khung xương khi ngã lần đầu, tái sử dụng sau khi hồi phục. Đây là mô hình đơn giản, khuỷu và gối chưa có thân vật lý riêng.
+- [shoulder.gd](../Godot/mobile/shoulder.gd) thu góc nhìn từ 54° xuống 39°, dịch ngang 0,51 m, tính vị trí hai tay bằng độ dài hai đoạn và góc uốn shader. [aim.gd](../Godot/mobile/aim.gd) kiểm tra tia từ camera và đoạn từ nòng đến đích, dùng lại tối đa 20 dấu đạn.
+- [car.gd](../Godot/mobile/car.gd) dùng VehicleBody3D, bốn bánh và SpringArm3D. [quay.py](../Godot/quay.py) tách vành, lốp và vỏ khi đóng gói. [plaza.gd](../Godot/plaza.gd) chuyển camera trong 0,4 giây, ưu tiên cửa trái. Xe máy và chế độ đường OSM dùng điều khiển giản lược.
+
+Chưa có tệp GLB của bạn để xác nhận tên xương, lớp hoạt ảnh, trục tay và tỉ lệ. Đã thử bằng Godot 4.7.2 Mobile, Vulkan, khung ngang 1280 × 720, stretch canvas_items, aspect expand.
 
 ## 1. Dựng nhân vật và bộ điều khiển trước
 
@@ -67,7 +74,7 @@ Tạo VehicleBody3D với CollisionShape3D là hộp 1,76 × 1,12 × 3,8 m, tâm
 | Door (Marker3D) | (−1,41, 0,05, 0) cạnh cửa người lái, đổi dấu X nếu model ngược |
 | Boom (SpringArm3D) | (0, 1,55, 0), dài 5,6 m, mask 1 |
 
-Gán bốn bánh, door và boom. Khối lượng 1.280 kg, bán kính bánh 0,335 m, rest length 0,19 m, travel 0,16 m, stiffness 38, damping 2,8/3,9, max force 8.500 N mỗi bánh. Hai bánh trước lái, hai bánh sau truyền lực. Gia tốc được điều khiển qua engine_force tới 480, lùi 270, phanh 32, phanh tay 46 ở bánh sau. Độ bám sau chuyển 3,8 → 1,48 khi giữ TRƯỢT và phục hồi dần khi nhả. Đây là cấu hình thử, cần đo quãng phanh và bán kính quay theo khối lượng thật của model.
+Gán bốn bánh, door và boom. Khối lượng 1.280 kg, bán kính bánh 0,335 m, rest length 0,19 m, travel 0,16 m, stiffness 38, damping 2,8/3,9, max force 8.500 N mỗi bánh. Hai bánh trước lái, hai bánh sau truyền lực. Gia tốc được điều khiển qua engine_force tới 3.650, lùi 2.100, phanh 32, phanh tay 46 ở bánh sau. Độ bám sau chuyển 3,8 → 1,48 khi giữ TRƯỢT và phục hồi dần khi nhả. Đây là cấu hình thử, cần đo quãng phanh và bán kính quay theo khối lượng thật của model.
 
 Đến cách cửa dưới 2,05 m khi xe gần dừng rồi bấm LÊN XE hoặc F. Camera chuyển sang cần xe, Player ẩn và tắt va chạm. Bấm XUỐNG hoặc F khi vận tốc dưới 0,65 m/s. Nếu ngay cửa thiếu sàn hoặc bị chặn, nhân vật ở lại. Đưa xe ra chỗ thoáng và thử lại. Chỉ xử lý xe trống. VehicleBody3D bốn bánh không dùng làm xe máy hai bánh.
 
@@ -108,4 +115,4 @@ Trên **Forward+** để đối chiếu, truyền true để thử skin mode SSS
 2. Với GLB, chọn Import → Meshes → Generate LOD rồi Reimport. Đặt Viewport mesh_lod_threshold khoảng 1–2 px và mesh_instance.lod_bias = 1 lúc đầu. LOD tam giác không tự tắt Skeleton3D hay AnimationTree. Để mesh gần visibility_range_end 20 m, bản nhẹ begin 20 m, end 45 m, đặt margin 2–4 m, chọn Fade Mode Disabled để có hysteresis. Xe có thể chia 35/85 m. Tránh crossfade alpha diện rộng.
 3. Dùng [batch.gd](../Godot/mobile/batch.gd) cho cây, cột đèn và ghế theo ô 32 m. Một MultiMesh cùng mesh một surface, một vật liệu và một pass có thể vẽ hàng nghìn bản trong một draw call cho pass đó. Bóng, nhiều surface và camera phụ tạo thêm lượt vẽ. Chia ô để culling có tác dụng. Không gom cả thành phố vào một AABB.
 4. Đặt [stream.gd](../Godot/mobile/stream.gd) tại gốc thế giới với focus = Player. Tạo các tệp `res://chunks/0_0.tscn`, `1_0.tscn`, `-1_0.tscn` theo ô 96 m, tọa độ cục bộ trong ô. Chọn Export all resources. Bắt đầu với 3 × 3 ô, 2 request đồng thời. Chỉ gọi load_threaded_get khi trạng thái LOADED. Mỗi frame gắn nhiều nhất một scene, dỡ một ô ngoài biên. Instantiate, shader lần đầu và tải GPU vẫn có thể gây giật. Chia nhỏ scene nếu từng ô vượt ngân sách, tải trước va chạm và đừng cho xe chạy vào ô chưa sẵn sàng.
-5. Bản 0.13 dùng chỉ mục đường nhị phân riêng. Không đổi tên .dat thành .tscn. Stream này dành cho khu có PackedScene thật, không tự thay bộ đọc OSM. [check_kit.gd](../Godot/check_kit.gd) kiểm tra blend, camera, bắn trúng tường, vật liệu và chuyển xe trên scene tối thiểu với clip trống. Chưa kiểm tra IK, ragdoll, điều hướng trên navmesh riêng của bạn hay hiệu năng máy thật.
+5. Bản 0.14 dùng chỉ mục đường nhị phân riêng. Không đổi tên .dat thành .tscn. Stream này dành cho khu có PackedScene thật, không tự thay bộ đọc OSM. [check_kit.gd](../Godot/check_kit.gd) kiểm tra blend, camera, bắn trúng tường, vật liệu và chuyển xe trên scene tối thiểu với clip trống. Chưa kiểm tra IK, ragdoll, điều hướng trên navmesh riêng của bạn hay hiệu năng máy thật.

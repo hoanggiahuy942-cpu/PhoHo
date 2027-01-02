@@ -1,15 +1,26 @@
 # Phố Hồ · Hồ Gươm trên Android
 
-[Bản thử nghiệm 0.13](https://github.com/hoanggiahuy942-cpu/PhoHo/releases/tag/godot-0.13) dùng Godot 4.7.2 Mobile. Tệp cần tải là **PhoHo-Godot.apk**. Kiến trúc ARM64, ưu tiên Android 11 trở lên và GPU hỗ trợ Vulkan. Bản này có tên gói `vn.phoho.mobile`, cài song song với Phố Hồ Lite. Tiền và thiết lập đồ họa lưu riêng trên thiết bị. Khi cài bản thử nghiệm, chữ ký có thể thay đổi giữa các lần build. Đừng gỡ ứng dụng nếu vẫn cần dữ liệu đã lưu.
+[Bản thử nghiệm 0.14](https://github.com/hoanggiahuy942-cpu/PhoHo/releases/tag/godot-0.14) dùng Godot 4.7.2 Mobile. Tệp cần tải là **PhoHo-Godot.apk**. Kiến trúc ARM64, ưu tiên Android 11 trở lên và GPU hỗ trợ Vulkan. Bản này có tên gói `vn.phoho.mobile.action`, cài song song với Phố Hồ 0.13 và Lite. Tiền và thiết lập đồ họa lưu riêng trên thiết bị. Khi cài bản thử nghiệm, chữ ký có thể thay đổi giữa các lần build. Đừng gỡ ứng dụng nếu vẫn cần dữ liệu đã lưu.
 
 ## Quảng trường và bờ hồ
 
-![Góc nhìn khi bắt đầu](Plaza13.jpg)
+![Góc nhìn khi bắt đầu](Play14.jpg)
 
 - Dùng cần bên trái để đi theo hướng camera. Giữ thêm **CHẠY** để chạy. Vuốt phần trống để xoay 360°. Chạm **C1** hai lần để xem mặt nhân vật. **ẨN** giấu điều khiển, **NÚT** hiện lại.
 - Đến gần người đi đường rồi bấm **CHÀO**. Đi về phía hàng cây sau lưng lúc bắt đầu để tới quầy bánh mì, ghế nghỉ và bờ hồ.
 - Tới gần xe màu xanh và chọn **LÊN XE**. Khi đi xa, chỉ báo mét và mũi tên bên phải chỉ về xe. Dừng hẳn để **XUỐNG XE** hoặc **ĐỔI XE**. Nếu đang ở chỗ chật, hãy di chuyển ra đường rộng.
 - Vào **HÀ NỘI → QUẢNG TRƯỜNG** để trở về điểm bắt đầu. Nút **Hồ Gươm** trong lưới 18 địa điểm mở đường phố trên bản đồ OSM, là chế độ lái xe riêng.
+
+## Ngắm, va chạm và lái xe trong Quảng trường
+
+| Ngắm qua vai | Ô tô vật lý |
+| --- | --- |
+| ![Tâm ngắm và nút bắn](Aim14.jpg) | ![Ga, phanh, lùi và phanh tay](Car14.jpg) |
+
+- Chạm **NGẮM** để đổi sang góc qua vai. Giữ **BẮN** và kéo để rê tâm, đồng thời dùng ngón trái di chuyển. Chọn **HẠ SÚNG** để trở lại. Cảnh có chớp sáng ngắn khi bắn.
+- NPC có thể đứng nghỉ, đi dạo, né nhau, chạy khi nghe tiếng súng hoặc gặp xe lao tới. Khi trúng đạn hoặc bị xe người chơi đâm mạnh, NPC ngã rồi đứng dậy. Chạm **NGÃ** để thử với nhân vật chính. Lúc đang nằm, có thể vuốt xoay máy quay. Quá trình hồi phục bắt đầu sau khoảng 3 giây và trộn về tư thế đứng trong 0,55 giây.
+- Tới cạnh một trong ba ô tô trống bên dãy phố rồi chọn **LÁI Ô TÔ**. Hoặc lên xe máy xanh, bấm **ĐỔI XE** ba lần khi dừng. Giữ **GA**, kéo cần trái để lái, **PHANH** để dừng, giữ **LÙI** để lùi. Giữ **PHANH TAY** khi đang cua để trượt bánh sau rồi nhả. Dừng hẳn trước khi **XUỐNG XE**. Xe sẽ đỗ lại, nhân vật xuống phía trái nếu đủ chỗ.
+- Mạng đường OSM và Phố Tết giữ điều khiển cũ. Quay lại **HÀ NỘI → QUẢNG TRƯỜNG** để dùng các tính năng trên và đặt lại vị trí xe.
 
 ## Chạy xe ôm và taxi
 
@@ -33,7 +44,7 @@
 
 ## Phạm vi mô phỏng
 
-Khu quảng trường là một cảnh riêng lấy cảm hứng từ Đông Kinh Nghĩa Thục. Vị trí, tỉ lệ, tên hiệu, cầu và đường bờ hồ được cách điệu để đi bộ được trong một cảnh nhỏ. Có 16 khách bộ hành, một người bán và 10 xe chạy vòng. Xe nền đi theo đường định sẵn, chưa có mô phỏng tai nạn. Các nhân vật dùng chung một số khuôn mặt và trang phục. Chưa có biểu cảm khuôn mặt, nội thất, cốt truyện và hệ truy đuổi của Lite. Không dùng credit Tripo. Ảnh chụp từ Godot Mobile chạy Vulkan trên Mesa máy tính. Chưa đo 60 FPS trên điện thoại.
+Khu quảng trường là một cảnh riêng lấy cảm hứng từ Đông Kinh Nghĩa Thục. Vị trí, tỉ lệ, tên hiệu, cầu và đường bờ hồ được cách điệu để đi bộ được trong một cảnh nhỏ. Có 16 khách bộ hành, một người bán và 10 xe chạy vòng. Xe nền chạy vòng theo đường định sẵn và có thể làm người chơi ngã. Chưa mô phỏng va chạm giữa các xe nền, hư hỏng xe hoặc tử vong. Các nhân vật dùng chung một số khuôn mặt và trang phục. Chưa có biểu cảm khuôn mặt, nội thất, cốt truyện và hệ truy đuổi của Lite. Không dùng credit Tripo. Ảnh chụp từ Godot Mobile chạy Vulkan trên Mesa máy tính. Chưa đo 60 FPS trên điện thoại.
 
 | Thành phần | Cách triển khai |
 | --- | --- |
@@ -44,7 +55,7 @@ Khu quảng trường là một cảnh riêng lấy cảm hứng từ Đông Kin
 | Ống kính | Mức Điện ảnh có độ sâu trường ảnh xa từ 15 m và mờ hướng tâm ở mép theo tốc độ. Kỹ thuật này mô phỏng cảm giác tốc độ. Ánh sáng trong sương dùng tán xạ gần đúng. |
 | Tải cảnh | Các ô OSM cạnh 128 m, đổi cụm quanh xe sau khoảng 35 m. Khi mở lần đầu Android lưu riêng khoảng 25 MB chỉ mục và dữ liệu ô để đọc ngẫu nhiên. Tám xe nền được tái sử dụng. |
 
-## Mô hình và chuyển động 0.13
+## Mô hình và chuyển động 0.14
 
 - [quay.py](../Godot/quay.py) tạo sẵn đài phun nước, mặt tiền, dãy ban công, quần áo và phụ kiện. [people.py](../Art/people.py) dùng MakeHuman HM08 CC0, tệp hình thể nam/nữ, da young_asian, tóc short02 và bob02, mắt nâu cùng lông mày eyebrow001. Lưới đầu, cổ và cẳng tay được nướng trước, hai atlas WebP lưu màu da và phụ kiện. Tệp đầu vào cho bước đóng gói đã nằm trong kho.
 - [cast.gd](../Godot/cast.gd) dùng chung lưới giữa các NPC. Lưới thân đơn giản thay mẫu cận cảnh ở 19 m, trở lại ở 16 m để tránh đổi liên tục. Tầm hiển thị NPC là 34 m. [street.gdshader](../Godot/street.gdshader) uốn đỉnh quanh khuỷu, đầu gối và cổ chân. Màu áo là tham số theo từng nhân vật.
@@ -70,6 +81,7 @@ godot --headless --path Godot -- --smoke
 godot --headless --path Godot --script res://check_mobile.gd
 godot --headless --path Godot --script res://check_rides.gd
 godot --headless --path Godot --script res://check_kit.gd
+godot --headless --path Godot --fixed-fps 60 --script res://check_action.gd
 ```
 
-Bài thử thứ nhất kiểm tra điểm xuất phát, Hàng Đào, phanh và phần thưởng. Bài thử thứ hai kiểm tra đi bộ, lên xuống xe, quầy hàng, va chạm bồn phun, chuyển cảnh, chạm đa điểm, ga, lái, phanh, xoay 360°, đổi xe và chọn kết quả tìm không dấu. Hai bài tiếp theo kiểm tra tính cước và [bộ mã GLB riêng](MobileRig.md) trên scene tối thiểu. Cần thấy `SMOKE PASS`, `TOUCH PASS`, `RIDES PASS` và `KIT PASS`. Sau đó có thể mở Godot/project.godot. Preset Android xuất APK chưa ký, workflow dùng apksigner để ký, kiểm tra và xuất SHA256SUMS. Nếu kho chưa có khóa thử nghiệm cố định, CI tạo khóa tạm cho từng bản.
+Bài thử thứ nhất kiểm tra điểm xuất phát, Hàng Đào, phanh và phần thưởng. Bài thử thứ hai kiểm tra đi bộ, lên xuống xe, quầy hàng, va chạm bồn phun, chuyển cảnh, chạm đa điểm, ga, lái, phanh, xoay 360°, đổi xe và chọn kết quả tìm không dấu. Hai bài tiếp theo kiểm tra tính cước và [bộ mã GLB riêng](MobileRig.md) trên scene tối thiểu. Bài thứ năm kiểm tra chuyển động NPC, ngắm, trúng đích, dấu trên bề mặt, xương vật lý, hồi phục, bốn bánh, đổi xe và trở lại sau khi chuyển cảnh. Cần thấy `SMOKE PASS`, `TOUCH PASS`, `RIDES PASS`, `KIT PASS` và `ACTION PASS`. Tham số fixed-fps đặt bước thời gian mô phỏng, không đo tốc độ khung hình. Sau đó có thể mở Godot/project.godot. Preset Android xuất APK chưa ký, workflow dùng apksigner để ký, kiểm tra và xuất SHA256SUMS. Nếu kho chưa có khóa thử nghiệm cố định, CI tạo khóa tạm cho từng bản.

@@ -17,6 +17,7 @@ var matches=[]
 var labels=[]
 
 func setup(game):
+    process_mode=Node.PROCESS_MODE_ALWAYS
     g=game
     set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
     mouse_filter=Control.MOUSE_FILTER_IGNORE
@@ -57,6 +58,7 @@ func clear_inputs():
 func toggle():
     clear_inputs()
     menu=!menu
+    get_tree().paused=menu
     search.visible=menu
     search.clear()
     matches=[]
@@ -74,6 +76,8 @@ func use(id):
         g.quality()
         g.save()
         queue_redraw()
+    elif id=="aim":g.plaza.world.combat.toggle()
+    elif id=="fall":g.plaza.world.stumble()
     elif id=="mount":
         if g.jobs.busy():g.message("Hoàn thành hoặc hủy cuốc trước")
         else:g.plaza.mount()
@@ -85,6 +89,7 @@ func use(id):
     elif id=="stop":g.jobs.stop()
     elif id=="greet":g.plaza.greet()
     elif id=="camera":
+        if g.square and g.plaza.world.combat.aiming:g.plaza.world.combat.toggle()
         g.mode=(g.mode+1)%5
         g.reset_view()
     elif id=="ride":
@@ -92,6 +97,7 @@ func use(id):
         elif g.square and g.model==2 and g.plaza.blocked(g.player.position,1.15):g.message("Ra chỗ rộng để đổi ô tô")
         elif absf(g.speed)>.7:g.message("Phanh để đổi xe")
         else:
+            if g.square:g.plaza.world.variant=0
             g.model=(g.model+1)%(3 if g.tet else 4)
             g.rebike()
             g.message(["Wave xanh","Air Blade","Wave đen","Ô tô điện"][g.model])
@@ -108,6 +114,13 @@ func use(id):
 
 func _input(e):
     if e is InputEventKey and e.pressed and e.keycode==KEY_ESCAPE:toggle()
+    if !menu and g.square and g.jobs.status!=g.jobs.OFFER:
+        if e is InputEventKey and e.pressed and !e.echo:
+            if e.keycode==KEY_F:use("mount")
+            if e.keycode==KEY_R:use("fall")
+        if e is InputEventMouseButton and e.button_index==MOUSE_BUTTON_RIGHT:
+            if g.plaza.world.combat.aiming!=e.pressed:use("aim")
+            return
     var touch=e is InputEventScreenTouch or e is InputEventScreenDrag
     if !touch and !(e is InputEventMouseButton or e is InputEventMouseMotion):return
     if !touch and e.device==-1:return
@@ -115,7 +128,9 @@ func _input(e):
     var p=e.position
     if e is InputEventScreenDrag or e is InputEventMouseMotion:
         if held.get(id)=="walk":set_stick(p)
-        if held.get(id)=="look":g.drag+=Vector2(-TAU*e.relative.x/w,1.95*e.relative.y/h)
+        if held.get(id) in ["look","fire"]:
+            var scale_look=.46 if g.square and g.plaza.world.combat.aiming else 1.
+            g.drag+=Vector2(-TAU*e.relative.x/w,1.95*e.relative.y/h)*scale_look
         if held.get(id)=="steer":axis=clampf((p.x-163.)/82.,-1,1)
         return
     if !e.pressed or (touch and e.canceled):
@@ -125,11 +140,17 @@ func _input(e):
         return
     for entry in labels:
         if entry[0].has_point(p):
-            use(entry[1])
+            if entry[1] is String and entry[1]=="drift":held[id]="drift"
+            else:use(entry[1])
             return
     if menu or g.finished or g.jobs.status==g.jobs.OFFER:return
     if g.square and g.plaza.walking:
-        if p.y>h-262 and p.x<331:
+        if g.plaza.world.fall.down:
+            held[id]="look"
+        elif g.plaza.world.combat.aiming and ((p.y>h-206 and p.x>w-202) or (!touch and e.button_index==MOUSE_BUTTON_LEFT)):
+            held[id]="fire"
+            g.plaza.world.combat.pending=true
+        elif p.y>h-262 and p.x<331:
             held[id]="walk"
             set_stick(p)
         elif p.y>h-196 and p.x>w-189:held[id]="run"
@@ -218,16 +239,34 @@ func _draw():
     elif g.tet and -g.player.position.z<3:label("Lái qua 8 bao lì xì",w*.5,122,24,Color.WHITE,.5)
     if clean:return
     if foot:
+        var combat=g.plaza.world.combat
+        if g.plaza.world.fall.down:
+            box(Rect2(w*.5-133,h-109,266,58),INK,26)
+            label("Đang hồi phục…",w*.5,h-80,21,MINT,.5)
+            return
+        if !combat.aiming:button("fall","NGÃ",36,117,108,56)
+        button("aim","HẠ SÚNG" if combat.aiming else "NGẮM",w-365,h-159,150,72,SUN if combat.aiming else MINT)
         var base=Vector2(163,h-145)
         draw_circle(base,96,Color("141f296b"))
         draw_arc(base,96,0,TAU,60,Color("ffffff85"),2.,true)
         draw_circle(base+stick*65,36,Color("fffcf4d8"))
         var run=Vector2(w-111,h-119)
+        if combat.aiming:
+            var center=Vector2(w*.5,h*.5)
+            for dir in [Vector2.LEFT,Vector2.RIGHT,Vector2.UP,Vector2.DOWN]:
+                var p=center+dir*(7.+combat.recoil*11.)
+                draw_line(p,p+dir*11,INK,5,true)
+                draw_line(p,p+dir*11,Color.WHITE,2,true)
+            draw_circle(center,2.6,SUN)
+            draw_circle(run,67,Color("d95739db") if down("fire") else Color("732f28cc"))
+            draw_arc(run,67,0,TAU,50,Color("ffd598"),2.,true)
+            label("BẮN",run.x,run.y,22,Color.WHITE,.5)
+            return
         draw_circle(run,67,Color("31796aae") if down("run") else Color("131e28b8"))
         draw_arc(run,67,0,TAU,50,Color("b2fff1bc"),2.,true)
         label("CHẠY",run.x,run.y,22,Color.WHITE,.5)
         var distance=g.plaza.distance()
-        if distance<3.3:button("mount","LÊN XE",w-205,h-284,170,66,MINT)
+        if distance<3.3:button("mount","LÁI Ô TÔ" if g.plaza.nearby_auto() else "LÊN XE",w-205,h-284,170,66,MINT)
         else:
             var delta=g.plaza.parked.position-g.player.position
             var a=atan2(delta.x,-delta.z)-g.orbit-g.yaw
@@ -240,6 +279,8 @@ func _draw():
         elif g.plaza.near>=0:button("greet","CHÀO",w-205,h-362,170,62,SUN)
         return
     if !g.tet:g.jobs.draw(self)
+    if g.square and g.model==3:
+        button("drift","PHANH TAY",w-420,h-303,187,62,SUN,Color("98392d") if down("drift") else INK)
     if g.square:button("mount","XUỐNG XE",w-211,h-309,178,62,MINT)
     button("ride","ĐỔI XE",w-203,181,169,57,MINT)
     label("%d.000 ₫"%g.money,w-36,274,23,SUN,1)

@@ -84,6 +84,7 @@ func _ready():
         if "--legacy" in OS.get_cmdline_user_args():
             start(-1)
             verify_legacy()
+        elif "--action" in OS.get_cmdline_user_args():verify_action()
         elif "--verify" in OS.get_cmdline_user_args():verify()
         elif "--smoke" in OS.get_cmdline_user_args():smoke()
 
@@ -280,12 +281,15 @@ func person(parent,x,z,a,kind):
     return body
 
 func rebike():
+    if square:plaza.world.motor()
     for child in vehicle.get_children():
         vehicle.remove_child(child)
         child.queue_free()
     wheels.clear()
     if model==3:
-        spawn(vehicle,"Car0")
+        if square:
+            spawn(vehicle,("Chassis" if plaza.world.car else "Car")+str(plaza.world.variant))
+        else:spawn(vehicle,"Car0")
         return
     var id=BIKES[model]
     var blade=id==4
@@ -303,6 +307,7 @@ func rebike():
     if tet:spawn(vehicle,"Qua")
 
 func start(id):
+    get_tree().paused=false
     jobs.cancel()
     preset=id
     timer=0
@@ -322,7 +327,7 @@ func start(id):
     steering=0
     power=0
     speed=0
-    vehicle.rotation.z=0
+    vehicle.rotation=Vector3.ZERO
     reset_view()
     if tet:
         for coin in coins:coin.show()
@@ -365,6 +370,9 @@ func ride(dt):
     var stick=clampf(hud.axis+float(Input.is_key_pressed(KEY_D))-float(Input.is_key_pressed(KEY_A)),-1,1)
     steering=lerpf(steering,stick*(.56+.44*absf(stick)),1-exp(-dt*10.))
     power=lerpf(power,target,1-exp(-dt*15.))
+    if square and plaza.world.car:
+        plaza.world.drive(dt,power,steering,braking)
+        return
     if braking:
         speed=move_toward(speed,0,dt*22)
         power=0
@@ -424,7 +432,11 @@ func follow(dt):
         if mode==2:theta=PI+orbit+yaw
     var dir=Vector3(-sin(theta),0,cos(theta))
     if tet and absf(dir.x)>.001:d=minf(d,(3.01-signf(dir.x)*player.position.x)/absf(dir.x))
-    if square:d=plaza.arm(dir,d)
+    if square:
+        d=plaza.arm(dir,d)
+        if plaza.world.car and absf(wrapf(orbit,-PI,PI))<.04 and mode==0:
+            var length=plaza.world.car.boom.get_hit_length()
+            if length>.2:d=minf(d,length)
     elif !tet:d=city.arm(dir,d)
     if last_distance>0 and dt>0:d=minf(d,lerpf(last_distance,d,1-exp(-dt*8.)))
     last_distance=d
@@ -433,6 +445,9 @@ func follow(dt):
     camera.position=player.position+dir*d+Vector3.UP*maxf(.33,h+d*pitch)
     camera.look_at(target)
     camera.fov=54+absf(speed)*.42
+    if square:
+        if foot:plaza.world.combat.frame(dt,dir,d)
+        plaza.world.blend(dt)
     if tet:
         lane.position.z=player.position.z
         petals.position=player.position+Vector3(0,3.18,-2.4)
@@ -516,7 +531,7 @@ func verify():
     await snapshot("shore")
     start(-2)
     hud.clean=false
-    await snapshot("play")
+    await snapshot("play14")
     plaza.mount()
     await snapshot("mounted")
     jobs.offer()
@@ -533,6 +548,23 @@ func verify():
     await snapshot("taxi")
     hud.toggle()
     await snapshot("map")
+    get_tree().quit()
+
+func verify_action():
+    await snapshot("play14")
+    plaza.world.combat.toggle()
+    for k in 22:await get_tree().physics_frame
+    await snapshot("aim14")
+    plaza.world.stumble()
+    for k in 74:await get_tree().physics_frame
+    await snapshot("fall14")
+    start(-2)
+    plaza.mount()
+    model=3
+    rebike()
+    orbit=-.93
+    for k in 38:await get_tree().physics_frame
+    await snapshot("car14")
     get_tree().quit()
 
 func verify_legacy():
