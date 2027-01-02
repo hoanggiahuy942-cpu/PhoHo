@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ['Unity5/**', '.github/workflows/unity5.yml']
+    paths: ['Unity5/**', 'Tools/PhoHo-Windows.ps1', '.github/workflows/unity5.yml']
 permissions:
   contents: read
 jobs:
@@ -108,7 +108,9 @@ jobs:
           cp Art/{Font-license.txt,export.py} project/Source/Art/
           (cd project && zip -qr ../PhoHo-Unity5-Project.zip .)
           unzip -tq PhoHo-Unity5-Project.zip
-          files=(PhoHo-Unity5-Project.zip)
+          digest=$(sha256sum PhoHo-Unity5-Project.zip | cut -d' ' -f1)
+          sed -e "s/PROJECT_HASH/$digest/" -e "s/RELEASE_TAG/unity5-$GITHUB_RUN_NUMBER/" -e "s/RELEASE_COMMIT/$GITHUB_SHA/" Tools/PhoHo-Windows.ps1 > PhoHo-Windows.ps1
+          files=(PhoHo-Unity5-Project.zip PhoHo-Windows.ps1)
           title='Phố Hồ • Dự án Unity 5.6 và Blender'
           notes='Giải nén rồi mở thư mục có Assets và ProjectSettings bằng Unity 5.6.7f1. Xem README.md trong gói. Mã C# đã biên dịch với thư viện Unity 5.6. Chưa xuất APK Unity do thiếu kích hoạt Editor.'
           if [[ -s PhoHo-Unity5.apk ]]; then
@@ -117,4 +119,19 @@ jobs:
             notes='APK thử nghiệm ARMv7 OpenGL ES. Mã nguồn và hai tệp Blender trong gói dự án.'
           fi
           sha256sum "${files[@]}" > SHA256SUMS
+          # Tạo tag ở bản mã đã build trước khi đưa tệp lên.
           gh release create "unity5-$GITHUB_RUN_NUMBER" -R "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease --title "$title" --notes "$notes © OpenStreetMap contributors, ODbL 1.0." "${files[@]}" SHA256SUMS
+
+  check_windows:
+    needs: publish
+    runs-on: windows-2022
+    timeout-minutes: 6
+    steps:
+      - name: Test project download, checksum and extraction without an activated editor
+        shell: powershell
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download "unity5-$env:GITHUB_RUN_NUMBER" -R "$env:GITHUB_REPOSITORY" -p PhoHo-Windows.ps1
+          if ($LASTEXITCODE) { throw 'Missing Windows helper' }
+          .\PhoHo-Windows.ps1 -CheckOnly

@@ -106,9 +106,13 @@ Các xe máy cách điệu lấy cảm hứng từ Vision, Wave Alpha, Cub 50, E
 
 ## Mở bằng Unity 5.6 và Blender
 
-[Tải dự án Unity 5.6.7f1](https://github.com/hoanggiahuy942-cpu/PhoHo/releases/download/unity5-3/PhoHo-Unity5-Project.zip) · [Hướng dẫn](Unity5/README.md)
+[Tải dự án Unity 5.6.7f1](https://github.com/hoanggiahuy942-cpu/PhoHo/releases/download/unity5-4/PhoHo-Unity5-Project.zip) · [Hướng dẫn](Unity5/README.md)
 
 Giải nén, mở thư mục có Assets và ProjectSettings bằng Unity 5.6.7f1 đã kích hoạt. Hai tệp .blend nằm trong Blender. Để biên dịch lại C# dùng thư mục Source làm gốc. Thư mục gốc của kho GitHub vẫn dành cho Unity 6. Bản phát hành dự án 5.6 này chưa kèm APK Unity.
+
+Máy Windows có Unity Editor 5.6.7f1 đã kích hoạt, Android Build Support tương ứng, JDK 8, Android SDK tương thích và GitHub CLI đã đăng nhập có thể dùng [PhoHo-Windows.ps1](https://github.com/hoanggiahuy942-cpu/PhoHo/releases/download/unity5-4/PhoHo-Windows.ps1). Trong PowerShell chạy `./PhoHo-Windows.ps1 -CheckOnly` để kiểm tra gói hoặc `./PhoHo-Windows.ps1 -Publish` để kiểm tra, xuất APK, xác minh chữ ký và tạo bản thử nghiệm công khai trên GitHub. Bỏ `-Publish` để chỉ xuất trên máy. Dùng `-Editor`, `-AndroidSdk`, `-Java8` để chỉ rõ đường dẫn khi cần. Công cụ không tải giấy phép lên GitHub.
+
+![Quầy bánh mì cô Hạnh dựng trong Blender](Docs/Hanh.png)
 
 ## Mở bằng Unity 6
 

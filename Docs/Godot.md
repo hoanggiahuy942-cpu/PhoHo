@@ -94,3 +94,11 @@ godot --headless --path Godot --fixed-fps 60 --script res://check_action.gd
 ```
 
 Bài thử thứ nhất kiểm tra điểm xuất phát, Hàng Đào, phanh và phần thưởng. Bài thử thứ hai kiểm tra đi bộ, lên xuống xe, quầy hàng, va chạm bồn phun, chuyển cảnh, chạm đa điểm, ga, lái, phanh, xoay 360°, đổi xe và chọn kết quả tìm không dấu. Hai bài tiếp theo kiểm tra tính cước và [bộ mã GLB riêng](MobileRig.md) trên scene tối thiểu. Bài thứ năm kiểm tra chuyển động NPC, ngắm, trúng đích, dấu trên bề mặt, xương vật lý, hồi phục, bốn bánh, đổi xe và trở lại sau khi chuyển cảnh. Cần thấy `SMOKE PASS`, `TOUCH PASS`, `RIDES PASS`, `KIT PASS` và `ACTION PASS`. Tham số fixed-fps đặt bước thời gian mô phỏng, không đo tốc độ khung hình. Sau đó có thể mở Godot/project.godot. Preset Android xuất APK chưa ký, workflow dùng apksigner để ký, kiểm tra và xuất SHA256SUMS. Nếu kho chưa có khóa thử nghiệm cố định, CI tạo khóa tạm cho từng bản.
+
+## Kiểm tra Android 12
+
+Ảnh chụp từ [lần kiểm tra OpenGL ES trên máy ảo API 31](https://github.com/hoanggiahuy942-cpu/PhoHo/actions/runs/53277511243) ở độ phân giải 1280 × 640. Cảnh đã lên hình và nút HÀ NỘI nhận thao tác chạm. Bản Vulkan chưa qua kiểm tra trong lần chạy này. Tốc độ khung hình trên Vivo Y21 cần đo trên thiết bị.
+
+| Quảng trường | Sau khi chạm HÀ NỘI |
+| --- | --- |
+| ![Vào game](Test141.png) | ![Chọn điểm đến](Menu141.png) |
