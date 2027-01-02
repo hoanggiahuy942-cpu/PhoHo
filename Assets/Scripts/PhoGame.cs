@@ -1,7 +1,11 @@
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Rendering;
+#if UNITY56_PORT
+
+#else
 using UnityEngine.Rendering.Universal;
+#endif
 
 namespace PhoHo
 {
@@ -40,7 +44,9 @@ namespace PhoHo
         int Stage => score%4;
         bool Walking => active==hero;
 
+#if !UNITY56_PORT
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
+#endif
         static void Boot()
         {
             new GameObject("Phố Hồ").AddComponent<PhoGame>();
@@ -62,7 +68,11 @@ namespace PhoHo
         void ApplyQuality()
         {
             if(view) view.farClipPlane = lowMemory ? 83 : 116;
+#if UNITY56_PORT
+            int hz=60;
+#else
             int hz=Mathf.RoundToInt((float)Screen.currentResolution.refreshRateRatio.value);
+#endif
             Application.targetFrameRate=lowMemory?60:Mathf.Clamp(hz,60,120);
             if (Application.isMobilePlatform)
             {
@@ -97,6 +107,10 @@ namespace PhoHo
             view.fieldOfView = 58;
             paint = new Material(Resources.Load<Shader>("Street")) { enableInstancing=true };
             carPaint = new Material(Resources.Load<Shader>("ClearCoat"));
+#if UNITY56_PORT
+            view.hdr=false;
+            view.renderingPath=RenderingPath.Forward;
+#else
             var pipelineCamera=view.GetUniversalAdditionalCameraData();
             pipelineCamera.renderPostProcessing=true;
             pipelineCamera.antialiasing=AntialiasingMode.None;
@@ -106,6 +120,7 @@ namespace PhoHo
             var grade=gameObject.AddComponent<Volume>();
             grade.isGlobal=true;
             grade.sharedProfile=Resources.Load<VolumeProfile>("SunsetGrade");
+#endif
             bool baked=GameObject.Find("PhoHoBakedCity")!=null;
             var data = JsonUtility.FromJson<CityModel>(Resources.Load<TextAsset>("city").text);
             walls = data.walls;
@@ -251,7 +266,7 @@ namespace PhoHo
             }
             else
             {
-                Drive(dt,stick);
+                Drive(dt,new Vector2(stick.x,throttle==0 ? stick.y : throttle));
             }
             if(lookId==-1 && Mathf.Abs(speed)>.5f) orbit*=Mathf.Exp(-4*dt);
             Vector3 next=active.Position+Forward(active.heading)*speed*dt;

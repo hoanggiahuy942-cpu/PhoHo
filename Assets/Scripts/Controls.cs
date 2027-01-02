@@ -7,6 +7,9 @@ namespace PhoHo
         Vector2 stick, lastLook;
         int padId=-1,lookId=-1;
         bool brake,use,paused;
+        int throttle;
+        Rect Gas => new Rect(W-272,H-106,70,82);
+        Rect Reverse => new Rect(W-348,H-94,62,62);
         string hint;
         Font font;
         Texture2D disc,cover,radar;
@@ -115,6 +118,11 @@ namespace PhoHo
                     if(Choice(i).Contains(pos)){story.select(i);SaveStory();break;}
                 return;
             }
+            if(!Walking && id!=padId && id!=lookId)
+            {
+                if(Gas.Contains(pos)){throttle=1;return;}
+                if(Reverse.Contains(pos)){throttle=-1;return;}
+            }
             if(down)
             {
                 if(TravelButton.Contains(pos)){SwitchQuarter();return;}
@@ -143,6 +151,7 @@ namespace PhoHo
         void ReadControls()
         {
             use=brake=false;
+            throttle=0;
             if(home && Input.GetKeyDown(KeyCode.Return)){home=false;SetPause(false);}
             if(Input.GetKeyDown(KeyCode.Escape))
             {
@@ -307,10 +316,14 @@ namespace PhoHo
             Box(Pause,ink,true);Label(Pause,"II",18,Color.white);
             if(!Walking)
             {
-                Box(new Rect(W/2-80,H-83,160,65),ink);
-                Label(new Rect(W/2-80,H-81,160,35),$"{Mathf.RoundToInt(Mathf.Abs(speed)*3.6f)} KM/H   {(speed<-.1f?"R":"D")}",17,Color.white);
-                Box(new Rect(W/2-66,H-47,132*Mathf.Clamp01(Mathf.Abs(speed)/23),3),mint);
-                Label(new Rect(W/2-80,H-43,160,24),active.title,12,gold);
+                Box(Gas,throttle==1?mint:ink,true);
+                Label(Gas,"GA",16,throttle==1?ink:mint);
+                Box(Reverse,throttle==-1?gold:ink,true);
+                Label(Reverse,"LÙI",12,throttle==-1?ink:gold);
+                Box(new Rect(155,H-83,160,65),ink);
+                Label(new Rect(155,H-81,160,35),$"{Mathf.RoundToInt(Mathf.Abs(speed)*3.6f)} KM/H   {(speed<-.1f?"R":"D")}",17,Color.white);
+                Box(new Rect(169,H-47,132*Mathf.Clamp01(Mathf.Abs(speed)/23),3),mint);
+                Label(new Rect(155,H-43,160,24),active.title,12,gold);
             }
             else if(near!=null)Label(new Rect(W-140,H-33,144,26),near.title,12,Color.white);
             Box(Pad,new Color(0,0,.08f,.42f),true);

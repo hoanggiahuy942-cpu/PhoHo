@@ -22,8 +22,13 @@ namespace PhoHo
             // order and the cross product for clockwise front faces.
             public Mesh Create(bool editable=false,bool distant=false)
             {
+#if UNITY56_PORT
+                if(t.Length>65535)throw new InvalidOperationException(name+" exceeds Unity 5 mesh limit");
+                var mesh=new Mesh {name=name};
+#else
                 var mesh = new Mesh { name = name, indexFormat =
                     t.Length > 65535 ? IndexFormat.UInt32 : IndexFormat.UInt16 };
+#endif
                 bool vehicle=name.StartsWith("Car")||name.StartsWith("Scooter");
                 var uv=vehicle?new Vector2[t.Length]:null;
                 var positions = new Vector3[t.Length];
@@ -42,7 +47,7 @@ namespace PhoHo
                         if(rgb==0xdb8857||rgb==0xeea16c||rgb==0xae6452)surface=85;
                         if(rgb==0x152433)surface=170;
                         if(rgb==0x211e2a||rgb==0x2d2431||rgb==0x382831)surface=255;
-                    }else if(name=="Streets"){
+                    }else if(name.StartsWith("Streets")){
                         if(rgb==0x505461)surface=85;
                         if(rgb==0x329da1||rgb==0x84dacc||rgb==0x56c4bd||rgb==0x2b939d)surface=170;
                     }else if(vehicle){

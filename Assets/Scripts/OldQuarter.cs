@@ -54,7 +54,11 @@ namespace PhoHo
                 int value=(data[offset]<<24)|(data[offset+1]<<16)|(data[offset+2]<<8)|data[offset+3];
                 offset+=4;return value;
             }
+#if UNITY56_PORT
+            float Number()=>BitConverter.ToSingle(BitConverter.GetBytes(Integer()),0);
+#else
             float Number()=>BitConverter.Int32BitsToSingle(Integer());
+#endif
             string Text(){
                 int len=(data[offset]<<8)|data[offset+1];offset+=2;
                 string s=Encoding.UTF8.GetString(data,offset,len);offset+=len;return s;
@@ -73,7 +77,12 @@ namespace PhoHo
                     colors[k]=new Color32(data[offset],data[offset+1],data[offset+2],data[offset+3]);
                     offset+=4;tri[k]=k;
                 }
+#if UNITY56_PORT
+                if(count>65535)throw new InvalidOperationException(name+" exceeds Unity 5 mesh limit");
+                var mesh=new Mesh{name=name};
+#else
                 Mesh mesh=new Mesh{name=name,indexFormat=count>65535?IndexFormat.UInt32:IndexFormat.UInt16};
+#endif
                 mesh.vertices=v;mesh.colors32=colors;mesh.triangles=tri;
                 mesh.RecalculateNormals();mesh.UploadMeshData(true);
                 models.Add(name,mesh);
@@ -132,8 +141,10 @@ namespace PhoHo
         }
         void DrawQuarter()
         {
+#if !UNITY56_PORT
             var rp=new RenderParams(quarterPaint){camera=view,shadowCastingMode=ShadowCastingMode.Off,
                 receiveShadows=false,lightProbeUsage=LightProbeUsage.Off};
+#endif
             float far=lowMemory?32:52;
             Vector3 eye=view.transform.position;
             int center=Cell(eye.x,eye.z);
@@ -143,6 +154,11 @@ namespace PhoHo
                     var group=details[prop.id];
                     Vector3 p=prop.matrix.MultiplyPoint3x4(group.mesh.bounds.center);
                     if((p-eye).sqrMagnitude>far*far||!GeometryUtility.TestPlanesAABB(planes,new Bounds(p,Vector3.one*12)))continue;
+#if UNITY56_PORT
+                    DrawLegacy(group.mesh,quarterPaint,prop.matrix);
+                }
+            }
+#else
                     if(!SystemInfo.supportsInstancing){Graphics.RenderMesh(rp,group.mesh,0,prop.matrix);continue;}
                     group.buffer[group.count++]=prop.matrix;
                     if(group.count==group.buffer.Length){
@@ -153,6 +169,7 @@ namespace PhoHo
             foreach(var group in details)if(group.count>0){
                 Graphics.RenderMeshInstanced(rp,group.mesh,0,group.buffer,group.count);group.count=0;
             }
+#endif
         }
         void SwitchQuarter()
         {

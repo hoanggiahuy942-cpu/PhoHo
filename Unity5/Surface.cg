@@ -1,0 +1,78 @@
+Shader "PhoHo/PHO_NAME" {
+ Properties {
+   _Cull ("Cull",Float) = 0
+   _BaseMap ("Albedo",2D)="white" {}
+   _BaseColor ("Tint", Color)=(1,1,1,1)
+   _VertexModel ("Vertex colors", Float)=1
+   _Roughness ("Roughness", Range(0,1))=.6
+   _SurfaceId ("Type", Float)=0
+ }
+ SubShader {
+  Tags {"RenderType"="Opaque"}
+  Cull [_Cull]
+  Pass {
+   CGPROGRAM
+   #pragma target 3.0
+   #pragma vertex vert
+   #pragma fragment frag
+   #include "UnityCG.cginc"
+   sampler2D _BaseMap;
+   float4 _BaseMap_ST;
+   half4 _BaseColor;
+   half _VertexModel,_Roughness,_SurfaceId;
+   struct V { float4 pos:SV_POSITION; float3 world:TEXCOORD0; half3 n:TEXCOORD1; half4 c:COLOR; float2 uv:TEXCOORD2; };
+   V vert(appdata_full v) {
+       V o;
+       o.pos=UnityObjectToClipPos(v.vertex);
+       o.world=mul(unity_ObjectToWorld,v.vertex).xyz;
+       o.n=UnityObjectToWorldNormal(v.normal);
+       o.c=v.color;
+       o.uv=TRANSFORM_TEX(v.texcoord,_BaseMap);
+       return o;
+   }
+   half4 frag(V i):SV_Target {
+       float3 delta=_WorldSpaceCameraPos.xyz-i.world;
+       half3 eye=normalize(delta);
+       half3 n=normalize(i.n);
+       half3 sun=normalize(half3(.62,.32,.82));
+       half3 horizon=half3(1,.65,.44);
+       half3 rgb=i.c.rgb;
+       half light=saturate(dot(n,sun));
+       half3 direct=half3(.58,.60,.72)+half3(.68,.43,.23)*light;
+       half rim=pow(saturate(1-dot(n,eye)),3);
+       half3 r=reflect(-eye,n);
+       #if PHO_MODE == 1
+         rgb*=direct;
+         if(i.c.a>.9) rgb*=1.5;
+         else if(i.c.a>.3){
+           half3 sky=lerp(horizon,half3(.19,.24,.5),saturate(r.y));
+           rgb=lerp(rgb,sky,.10+.47*rim);
+           rgb+=half3(1,.9,.72)*pow(saturate(dot(r,sun)),64);
+         }
+       #elif PHO_MODE == 2
+         if(_VertexModel<.5){
+           half4 sampleColor=tex2D(_BaseMap,i.uv)*_BaseColor;
+           clip(sampleColor.a-.5);
+           rgb=sampleColor.rgb;
+         }
+         rgb*=direct;
+         rgb+=half3(.16,.07,.04)*rim;
+         rgb+=.2*(1-_Roughness)*pow(saturate(dot(r,sun)),20);
+       #else
+         rgb*=direct;
+         if(i.c.a>.9) rgb=i.c.rgb*1.5;
+         else if(i.c.a>.5){
+            float2 p=i.world.xz;
+            half wave=sin(p.x*2+p.y*3+_Time.y*1.4)*.04;
+            rgb=lerp(half3(.06,.29,.33),horizon,saturate(.1+rim+wave));
+         } else if(i.c.a>.2){
+            half damp=smoothstep(-.4,.9,sin(i.world.x*.8)+cos(i.world.z*.91));
+            rgb=lerp(rgb,horizon,.38*rim*damp);
+         }
+       #endif
+       return half4(lerp(rgb,horizon,smoothstep(27.,115.,length(delta))*.66),1);
+   }
+   ENDCG
+  }
+ }
+}

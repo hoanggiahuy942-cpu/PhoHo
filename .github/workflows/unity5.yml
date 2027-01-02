@@ -1,0 +1,92 @@
+name: Unity 5 Android
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['Unity5/**', '.github/workflows/unity5.yml']
+permissions:
+  contents: read
+jobs:
+  legacy:
+    runs-on: windows-2022
+    timeout-minutes: 30
+    outputs:
+      built: ${{ steps.apk.outputs.built }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Check activation availability without printing credentials
+        id: license
+        env:
+          PERSONAL: ${{ secrets.UNITY5_LICENSE || secrets.UNITY_LICENSE }}
+        run: |
+          if ($env:PERSONAL) { "ready=true" >> $env:GITHUB_OUTPUT }
+          else { Write-Warning 'No Unity license is configured. Continue with the actual 5.6 compiler references and source project.' }
+      - name: Install Unity 5.6.7f1 and compile against the delivered Mono profile
+        run: |
+          $url='https://download.unity3d.com/download_unity/e80cc3114ac1/Windows64EditorInstaller/UnitySetup64-5.6.7f1.exe'
+          curl.exe -fsSL --retry 3 $url -o "$env:RUNNER_TEMP\unity.exe"
+          if ((Get-FileHash "$env:RUNNER_TEMP\unity.exe" -Algorithm MD5).Hash -ne 'd761d8c151007ce2474ddc9d468abc02'){throw 'Unexpected Unity editor download'}
+          $proc=Start-Process "$env:RUNNER_TEMP\unity.exe" -ArgumentList '/S','/D=C:\Unity56' -Wait -PassThru
+          if($proc.ExitCode){throw "Editor setup failed $($proc.ExitCode)"}
+          ./Unity5/compile.ps1 -Editor C:\Unity56\Editor
+      - uses: actions/upload-artifact@v4
+        with:
+          name: PhoHo-Unity5-Project
+          path: build/Unity56/
+          if-no-files-found: error
+      - uses: actions/setup-java@v4
+        if: steps.license.outputs.ready == 'true'
+        with:
+          distribution: temurin
+          java-version: '8'
+      - name: Build signed Android test package on a licensed editor
+        id: apk
+        if: steps.license.outputs.ready == 'true'
+        env:
+          PERSONAL: ${{ secrets.UNITY5_LICENSE || secrets.UNITY_LICENSE }}
+        run: |
+          $url='https://download.unity3d.com/download_unity/e80cc3114ac1/TargetSupportInstaller/UnitySetup-Android-Support-for-Editor-5.6.7f1.exe'
+          curl.exe -fsSL --retry 3 $url -o "$env:RUNNER_TEMP\android.exe"
+          if ((Get-FileHash "$env:RUNNER_TEMP\android.exe" -Algorithm MD5).Hash -ne '6cbd23a030f02d44e7957619862b3662'){throw 'Unexpected Android module download'}
+          $proc=Start-Process "$env:RUNNER_TEMP\android.exe" -ArgumentList '/S','/D=C:\Unity56' -Wait -PassThru
+          if($proc.ExitCode){throw 'Android support setup failed'}
+          $dir=New-Item -ItemType Directory -Force -Path "$env:ProgramData\Unity"
+          $lic=Join-Path $dir 'Unity_lic.ulf'
+          try {
+            [System.IO.File]::WriteAllText($lic,$env:PERSONAL)
+            Remove-Item Env:PERSONAL
+            $proc=Start-Process 'C:\Unity56\Editor\Unity.exe' -ArgumentList '-batchmode','-nographics','-quit','-projectPath',"$pwd\build\Unity56",'-buildTarget','Android','-executeMethod','Build56.Android','-logFile',"$env:RUNNER_TEMP\unity.log" -Wait -PassThru
+            if($proc.ExitCode){throw 'Unity Android export failed. Check activation and Android SDK compatibility.'}
+            Set-Location build/Unity56
+            & "$env:ANDROID_HOME\build-tools\35.0.0\apksigner.bat" verify PhoHo-Unity5.apk
+            if($LASTEXITCODE){throw 'Android signature verification failed'}
+            "built=true" >> $env:GITHUB_OUTPUT
+          } finally {
+            if(Test-Path $lic){Remove-Item $lic}
+          }
+      - uses: actions/upload-artifact@v4
+        if: steps.apk.outputs.built == 'true'
+        with:
+          name: PhoHo-Unity5-APK
+          path: build/Unity56/PhoHo-Unity5.apk
+          if-no-files-found: error
+  publish:
+    needs: legacy
+    if: needs.legacy.outputs.built == 'true' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: PhoHo-Unity5-APK
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          sha256sum PhoHo-Unity5.apk > SHA256SUMS
+          gh release create "unity5-$GITHUB_RUN_NUMBER" -R "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease --title 'Phố Hồ • Unity 5.6' --notes 'Bản thử Android ARMv7, đồ họa OpenGL ES. © OpenStreetMap contributors, ODbL 1.0.' PhoHo-Unity5.apk SHA256SUMS
