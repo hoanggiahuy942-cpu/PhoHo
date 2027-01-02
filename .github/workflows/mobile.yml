@@ -35,6 +35,11 @@ jobs:
           if [[ ! -x "$ANDROID_HOME/build-tools/35.0.0/apksigner" ]]; then
             "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "build-tools;35.0.0"
           fi
+          python3 - <<'PYTHON'
+          from pathlib import Path
+          for name, key in [('project.godot','config/version'),('export_presets.cfg','version/name')]:
+              assert key+'="0.15.1"' in (Path("Godot")/name).read_text()
+          PYTHON
           bash Lite/test.sh
           python3 Godot/prepare.py
           /tmp/godot --headless --path Godot --import
@@ -153,6 +158,6 @@ jobs:
             notes="$notes PhoHo-Vulkan.apk dành cho máy hỗ trợ Vulkan Mobile."
           fi
           sha256sum "${files[@]}" > SHA256SUMS
-          if ! gh release view godot-0.15.0 -R "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
-            gh release create godot-0.15.0 -R "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease --title 'Phố Hồ • Hồ Gươm 0.15.0' --notes "$notes OSM © OpenStreetMap contributors, ODbL 1.0." "${files[@]}" SHA256SUMS
+          if ! gh release view godot-0.15.1 -R "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release create godot-0.15.1 -R "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease --title 'Phố Hồ • Hồ Gươm 0.15.1' --notes "$notes OSM © OpenStreetMap contributors, ODbL 1.0." "${files[@]}" SHA256SUMS
           fi

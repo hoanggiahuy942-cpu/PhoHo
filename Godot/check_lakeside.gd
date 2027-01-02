@@ -95,14 +95,22 @@ func test():
     await enter(4)
     await button("life:heist")
     assert(l.remaining>0.)
-    l.tick(36.)
+    assert(l.security.body.visible)
+    for j in 235:l.tick(1./60.)
+    assert(l.remaining==0. and !l.security.body.visible)
     assert(l.chapter==4 and g.money==cash+12)
     l.tick(130.)
     await button("life:visit")
     await button("life:heist")
     assert(l.remaining>0.)
-    g.player.position=l.destination(-1)
-    l.tick(.1)
+    # Mang túi qua cửa, vỉa hè và phố, kiểm tra khoảng cách với bảo vệ.
+    var dest=l.destination(-1)
+    for step in [Vector3(11.,.043,22.),dest]:
+        for j in 400:
+            if l.remaining<=0. or g.player.position.distance_to(step)<.12:break
+            g.plaza.move((step-g.player.position).normalized()*(4.58/60.))
+            l.tick(1./60.)
+    assert(!l.security.body.visible)
     assert(l.chapter==5 and g.money==cash+122)
     var saved=ConfigFile.new()
     assert(saved.load("user://lantern.cfg")==OK)

@@ -9,11 +9,24 @@ var narrow=false
 var body
 var arms=[]
 var legs=[]
+static var contact: PlaneMesh
 var phase=0.
 var stride=0.
 
 func setup(g,female,tint,hero=false):
     narrow=female
+    if contact==null:
+        contact=PlaneMesh.new()
+        contact.size=Vector2(1.08,.78)
+        var m=ShaderMaterial.new()
+        m.shader=preload("res://mobile/contact.gdshader")
+        contact.material=m
+    var shadow=MeshInstance3D.new()
+    shadow.mesh=contact
+    shadow.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+    shadow.position.y=.022
+    shadow.visibility_range_end=16.
+    add_child(shadow)
     low_arm=g.bank["Arm"]
     var cutoff=0 if hero else 34
     body=g.spawn(self,"PortraitF" if female else "PortraitM")
@@ -72,6 +85,7 @@ func pose(speed,dt,t,wave=false,distance=0.):
         arm.position.x=s*(.198 if narrow else .22)+body.position.x
         arm.position.z=body.position.z-s*.212*body.rotation.y
         arm.rotation.z=s*(.094+.03*stride+.018*sin(t*2.)+(.078 if high!=null and low==null and i==1 else 0.))
+        arm.rotation.y=0.
         arm.rotation.x=-a*(.31+.27*running)-.055-.22*running+.023*sin(t*2.)
         PAINT.apply(arm,"flex",Vector2(.3,.248+.83*running))
         if wave and i==1:
@@ -100,6 +114,6 @@ func sit_pose(eating,t):
         PAINT.apply(legs[i],"flex",Vector2(.397,-1.54))
         arms[i].position.y=.96
         arms[i].position.z=-.034
-        arms[i].rotation.y=-.31*lift if i==1 else .06
+        arms[i].rotation.y=.39*lift if i==1 else .06
         arms[i].rotation.x=.81 if i==0 else .87+lift*.044
         PAINT.apply(arms[i],"flex",Vector2(.3,.87 if i==0 else .9+lift*1.38))

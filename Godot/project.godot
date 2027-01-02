@@ -1,6 +1,7 @@
 config_version=5
 
 [application]
+config/version="0.15.1"
 config/name="Phố Hồ • Hồ Gươm"
 config/icon="res://icon.png"
 run/main_scene="res://Boot.tscn"

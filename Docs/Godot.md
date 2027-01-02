@@ -1,10 +1,10 @@
 # Phố Hồ · Hồ Gươm trên Android
 
-## Bản 0.15.0 – Quán ven hồ
+## Bản 0.15.1 – Quán ven hồ
 
 - Chọn **NHIỆM VỤ** khi đi bộ ở quảng trường. Chạm điểm đến để tới trước cửa rồi bước vào. Bạn cũng có thể tự đi bộ tới sáu quán ở bờ hồ.
 - Phở Mai và Cơm Nhà có thực đơn sáng và tối riêng, mỗi quán ba món. Ngồi vào bàn, gọi món rồi ăn. Ăn xong sẽ chạy nhanh hơn trong 150 giây. Chợ bán rau và cam. May An cho mua và mặc lại áo. Cửa hàng vũ khí bán K9 bắn nhanh và cho đổi lại M9 miễn phí.
-- Nhiệm vụ đi từ quán phở tới chợ, giao hàng, mua áo rồi chọn một trong hai kết thúc tại ngân hàng. Nhánh cướp ngân hàng có báo động 35 giây. Chạy về điểm hẹn bên đài phun nước để nhận tiền. Nếu ngã hoặc hết giờ, bạn mất túi. Tính năng này là thử thách trong game. Tiền, chương truyện, đồ đã mua và lựa chọn kết thúc lưu trên máy.
+- Nhiệm vụ đi từ quán phở tới chợ, giao hàng, mua áo rồi chọn một trong hai kết thúc tại ngân hàng. Nhánh cướp ngân hàng có báo động 35 giây. Chạy về điểm hẹn bên đài phun nước để nhận tiền. Nếu bị bảo vệ bắt, ngã hoặc hết giờ, bạn mất túi. Tính năng này là thử thách trong game. Tiền, chương truyện, đồ đã mua và lựa chọn kết thúc lưu trên máy.
 - Để bắn khi đi bộ, chạm NGẮM rồi chạm hoặc giữ BẮN. Số cạnh tên súng là số phát đã bắn trong phiên. Vệt sáng, âm thanh và dấu trúng hỗ trợ nhận biết trên màn hình nhỏ. Độ nét cao giới hạn chiều ngang ở 1920 px và tắt nhòe chuyển động. Độ nét vừa giới hạn ở 1056 px. Hai mức độc lập với hiệu ứng Điện ảnh.
 - Các cửa hàng và tình tiết là hư cấu trong khu quảng trường. Bản đồ OSM, phố Tết và dự án Unity riêng chưa có các tính năng mới này.
 
@@ -57,13 +57,13 @@ Quảng trường mở trước. Mạng đường chỉ nạp khi chọn một �
 - Trong **Phố Tết**, giữ **GA**, kéo cần bên trái để lách qua tám bao lì xì. Phanh trước khi vào cua hoặc đổi xe. Chặng dài 218 m, về đích nhận 20.000 ₫ và thêm 8.000 ₫ mỗi bao. Dừng cạnh xe hàng để mua bánh mì giá 12.000 ₫.
 - Vuốt vùng trống để xoay máy quay, vuốt dọc để nâng hạ. Khi buông tay, camera chờ 1,45 giây trước khi bám theo xe đang chạy. Nhấn **C1** để đổi góc thấp, trước mặt, trên cao và cận cảnh. **ẨN** giấu bàn đạp nhưng vẫn nhận chạm tại chỗ cũ.
 - Nhấn **HÀ NỘI** để dừng và chọn điểm đến. Thử tìm `hang dao` hoặc `Quảng An`. Có 18 điểm xuất phát. Mỗi tên có một gợi ý vị trí, các đường trùng tên được gộp. Nhấn **ĐỔI XE** khi dừng để chuyển giữa hai màu xe số, xe tay ga và ô tô. Có thể đổi sang ô tô ở quảng trường và trên bản đồ.
-- Nhấn **HÀ NỘI** rồi chạm nút mức đồ họa. **Tiết kiệm** giảm độ phân giải, tắt MSAA, bóng phản chiếu qua camera phụ, hiệu ứng ống kính và bloom. Hãy thử mức này khi máy nóng hoặc FPS giảm.
+- Nhấn **HÀ NỘI** rồi chạm nút mức đồ họa. **Tiết kiệm** tắt MSAA, bóng phản chiếu qua camera phụ, hiệu ứng ống kính và bloom. Hãy thử mức này khi máy nóng hoặc FPS giảm.
 
 ![Chọn điểm đến](DiaDiemGodot.png)
 
 ## Phạm vi mô phỏng
 
-Khu quảng trường là một cảnh riêng lấy cảm hứng từ Đông Kinh Nghĩa Thục. Vị trí, tỉ lệ, tên hiệu, cầu và đường bờ hồ được cách điệu để đi bộ được trong một cảnh nhỏ. Có 16 khách bộ hành, một người bán và 10 xe chạy vòng. Xe nền chạy vòng theo đường định sẵn và có thể làm người chơi ngã. Chưa mô phỏng va chạm giữa các xe nền, hư hỏng xe hoặc tử vong. Các nhân vật dùng chung một số khuôn mặt và trang phục. Chưa có biểu cảm khuôn mặt, nội thất, cốt truyện và hệ truy đuổi của Lite. Không dùng credit Tripo. Ảnh chụp từ Godot Mobile chạy Vulkan trên Mesa máy tính. Chưa đo 60 FPS trên điện thoại.
+Khu quảng trường là một cảnh riêng lấy cảm hứng từ Đông Kinh Nghĩa Thục. Vị trí, tỉ lệ, tên hiệu, cầu và đường bờ hồ được cách điệu để đi bộ được trong một cảnh nhỏ. Có 16 khách bộ hành, sáu nhân viên trong dãy quán, hai thực khách, một người bán bánh mì và 10 xe chạy vòng. Xe nền chạy vòng theo đường định sẵn và có thể làm người chơi ngã. Chưa mô phỏng va chạm giữa các xe nền, hư hỏng xe hoặc tử vong. Các nhân vật dùng chung một số khuôn mặt và trang phục. Cử động khuôn mặt còn hạn chế. Chỉ sáu địa điểm của dãy ven hồ có nội thất vào được. Bảo vệ chỉ đuổi khi có báo động ở ngân hàng. Không dùng credit Tripo. Ảnh chụp từ Godot Mobile chạy Vulkan trên Mesa máy tính. Chưa đo 60 FPS trên điện thoại.
 
 | Thành phần | Cách triển khai |
 | --- | --- |
@@ -71,7 +71,7 @@ Khu quảng trường là một cảnh riêng lấy cảm hứng từ Đông Kin
 | Công trình | Vữa cũ lấy mẫu nhiều tỷ lệ. Atlas Nang chứa nắng, ánh sáng hắt một lần và che khuất bầu trời gần chân tường. Ánh sáng môi trường nướng có dùng dữ liệu HDRI CC0. |
 | Xe và nền đường | Sơn metallic 0,44, roughness 0,19, clearcoat 0,94. Đường ướt trong ngõ dùng nhiễu bề mặt, mặt nạ vết nứt, độ nhám 0,096 tại vũng và camera đối xứng 432 × 243 ở mức Điện ảnh. |
 | Ngõ Tết | Dây đèn võng, cờ, xe hàng, ghế, chậu mai theo nhóm MultiMesh. 86 hạt cánh hoa, ánh xuyên cánh giả lập, bloom theo ngưỡng 1,18. |
-| Ống kính | Mức Điện ảnh có độ sâu trường ảnh xa từ 15 m và mờ hướng tâm ở mép theo tốc độ. Kỹ thuật này mô phỏng cảm giác tốc độ. Ánh sáng trong sương dùng tán xạ gần đúng. |
+| Ống kính | Tắt mờ chiều sâu. Hiệu ứng mờ nhẹ khi chạy chỉ dùng khi chọn đồng thời Nét vừa và Điện ảnh. Ánh sáng trong sương dùng tán xạ gần đúng. |
 | Tải cảnh | Các ô OSM cạnh 128 m, đổi cụm quanh xe sau khoảng 35 m. Khi mở lần đầu Android lưu riêng khoảng 25 MB chỉ mục và dữ liệu ô để đọc ngẫu nhiên. Tám xe nền được tái sử dụng. |
 
 ## Mô hình và chuyển động 0.14

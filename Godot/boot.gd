@@ -56,7 +56,7 @@ func show_stage(code,text,amount):
     bar.value=amount
     caption.text=text
     var backend="OpenGL ES" if RenderingServer.get_current_rendering_method()=="gl_compatibility" else "Vulkan"
-    status.text="0.14.1    •    "+backend+"    •    "+stage
+    status.text=str(ProjectSettings.get_setting("application/config/version"))+"    •    "+backend+"    •    "+stage
     print("PHOHO ",stage," ",text)
     await RenderingServer.frame_post_draw
 

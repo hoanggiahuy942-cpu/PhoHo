@@ -1,8 +1,14 @@
 # Phố Hồ · Hồ Gươm
 
-**[Tải Phố Hồ GL 0.15.0 cho Android ARM64](https://github.com/hoanggiahuy942-cpu/PhoHo/releases/download/godot-0.15.0/PhoHo-Godot.apk)** · [Trang phát hành và SHA-256](https://github.com/hoanggiahuy942-cpu/PhoHo/releases/tag/godot-0.15.0) · [Hướng dẫn](Docs/Godot.md)
+**[Tải Phố Hồ GL 0.15.1 cho Android ARM64](https://github.com/hoanggiahuy942-cpu/PhoHo/releases/download/godot-0.15.1/PhoHo-Godot.apk)** · [Trang phát hành và SHA-256](https://github.com/hoanggiahuy942-cpu/PhoHo/releases/tag/godot-0.15.1) · [Hướng dẫn](Docs/Godot.md)
 
 Bản Android Godot có sáu cửa hàng ven hồ cùng chuỗi nhiệm vụ của Mai. Tại quảng trường, đi bộ và bấm **NHIỆM VỤ → PHỞ MAI**. Đẩy cần lên để vào cửa rồi chọn **NGỒI VÀO BÀN → GỌI MÓN → ĂN**. Theo dấu ◆ trong nhật ký. Độ phân giải mặc định **NÉT CAO**. Trên máy nóng hoặc chậm, chạm **HÀ NỘI → NÉT CAO** để đổi sang mức vừa.
+
+Ảnh chụp trực tiếp từ bản Godot dùng OpenGL ES trên máy tính
+
+| Nhật ký của Mai | Bữa sáng | Nam tại quảng trường |
+| --- | --- | --- |
+| ![Nhật ký](Docs/LakeJournal.png) | ![Phở Mai](Docs/LakeMeal.png) | ![Nhân vật](Docs/LakeNam.png) |
 
 Mở game để đến **quảng trường Đông Kinh Nghĩa Thục**. Kéo cần bên trái để đi, giữ thêm **CHẠY** để chạy. Vuốt vùng trống để xoay góc nhìn. Đi vòng qua đài phun nước, chào người qua đường hoặc quay lại phía hàng cây để ra bờ Hồ Gươm. Nhấn **LÊN XE** cạnh xe máy màu xanh. Phanh trước khi xuống hoặc đổi xe.
 

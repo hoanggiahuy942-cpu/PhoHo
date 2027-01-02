@@ -17,6 +17,7 @@ var g
 var p
 var sellers=[]
 var loot
+var security=preload("res://mobile/security.gd").new()
 var diners=[]
 var panel=""
 var current=-1
@@ -49,6 +50,7 @@ func setup(plaza):
     basket=g.storage.get_value("lake","basket",false)
     ending=g.storage.get_value("lake","ending","")
     cooldown=g.storage.get_value("lake","cooldown",0.)
+    security.setup(plaza)
     loot=g.spawn(p.walker.body,"Loot")
     loot.hide()
     for i in X.size():
@@ -101,6 +103,7 @@ func reset():
     close()
     stand()
     remaining=0.
+    security.finish()
     loot.hide()
     goal=GOAL[chapter]
     wear()
@@ -221,6 +224,7 @@ func buy(key):
             elif key=="heist" and cooldown<=0.:
                 remaining=35.
                 loot.show()
+                security.begin(g.player.position,X[current])
                 g.yaw=0.
                 p.facing=0.
                 g.mode=0
@@ -304,7 +308,8 @@ func tick(dt):
             else:g.message("No bụng  •  Chạy nhanh hơn trong 150 giây")
     if remaining>0.:
         remaining=maxf(0.,remaining-dt)
-        if remaining<=0. or p.world.fall.down:
+        var caught=security.chase(g.player.position,dt,p.time)
+        if remaining<=0. or p.world.fall.down or caught:
             g.message("Mất túi • Thử lại sau")
         elif g.player.position.distance_to(destination(-1))<2.7:
             if chapter==4:
@@ -315,6 +320,7 @@ func tick(dt):
                 g.message("Thoát khỏi báo động   +110k")
         else:return
         remaining=0.
+        security.finish()
         loot.hide()
         goal=GOAL[chapter]
         g.save()
@@ -380,6 +386,7 @@ func draw(ui):
     if remaining>0.:
         ui.box(Rect2(x-244,29,488,66),Color("891e22f4"))
         ui.label("BÁO ĐỘNG    •    Đài phun nước    %ds"%ceili(remaining),x,62,22,Color.WHITE,.5)
+        ui.label("Bảo vệ  •  %d m"%roundi(security.body.position.distance_to(g.player.position)),x,181,21,ui.SUN,.5)
     else:
         ui.button("life:book","NHIỆM VỤ",ui.w-367,30,230,64,ui.MINT)
         var idx=near_id()
