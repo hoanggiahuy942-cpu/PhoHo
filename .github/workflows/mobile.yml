@@ -8,6 +8,8 @@ permissions:
   contents: read
 jobs:
   build:
+    outputs:
+      package: ${{ steps.export.outputs.package }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -28,6 +30,7 @@ jobs:
           mv /tmp/Godot_v4.7.2-stable_linux.x86_64 /tmp/godot
           unzip -j /tmp/templates.zip templates/android_release.apk -d "$tpl"
       - name: Bake, test and export
+        id: export
         env:
           LITE_TEST_KEY_BASE64: ${{ secrets.LITE_TEST_KEY_BASE64 }}
         run: |
@@ -38,7 +41,7 @@ jobs:
           python3 - <<'PYTHON'
           from pathlib import Path
           for name, key in [('project.godot','config/version'),('export_presets.cfg','version/name')]:
-              assert key+'="0.15.1"' in (Path("Godot")/name).read_text()
+              assert key+'="0.15.2"' in (Path("Godot")/name).read_text()
           PYTHON
           bash Lite/test.sh
           python3 Godot/prepare.py
@@ -59,10 +62,18 @@ jobs:
             grep -q "${test^^} PASS" "/tmp/$test.log"
           done
           if grep -q 'SCRIPT ERROR' /tmp/{smoke,touch,rides,kit,action,lakeside}.log; then exit 1; fi
+          # Không dùng cùng ID cho hai khóa thử khác nhau. Giữ dữ liệu cũ trên máy.
+          package=vn.phoho.mobile
+          if [[ -z "$LITE_TEST_KEY_BASE64" ]]; then
+            package="vn.phoho.mobile.r${GITHUB_RUN_ID}a${GITHUB_RUN_ATTEMPT}"
+          fi
+          echo "package=$package" >> "$GITHUB_OUTPUT"
+          sed -i "s/vn[.]phoho[.]mobile[.]gles/$package.gles/" Godot/export_presets.cfg
+          grep -F "package/unique_name=\"$package.gles\"" Godot/export_presets.cfg
           /tmp/godot --headless --path Godot --export-release Android /tmp/game.apk
           # Cùng mã nguồn, khác renderer và tên gói để không phải gỡ bản trước.
           sed -i 's/"gl_compatibility"/"mobile"/g; s/"GL Compatibility"/"Mobile"/g' Godot/project.godot
-          sed -i 's/vn.phoho.mobile.gles/vn.phoho.mobile.vk/; s/Phố Hồ GL/Phố Hồ VK/' Godot/export_presets.cfg
+          sed -i 's/[.]gles"/.vk"/; s/Phố Hồ GL/Phố Hồ VK/' Godot/export_presets.cfg
           /tmp/godot --headless --path Godot --export-release Android /tmp/vulkan.apk
           if [ -n "$LITE_TEST_KEY_BASE64" ]; then
             printf '%s' "$LITE_TEST_KEY_BASE64" | base64 -d > /tmp/mobile.jks
@@ -115,7 +126,7 @@ jobs:
           target: google_apis
           ram-size: 4096M
           emulator-options: -no-window -gpu ${{ matrix.gpu }} -feature Vulkan -noaudio -no-boot-anim -no-snapshot -camera-back none
-          script: bash .github/test-android.sh vn.phoho.mobile.${{ matrix.api }} ${{ matrix.file }}
+          script: bash .github/test-android.sh ${{ needs.build.outputs.package }}.${{ matrix.api }} ${{ matrix.file }}
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -151,13 +162,13 @@ jobs:
           test -s gles.passed
           sha256sum -c gles.passed
           files=(PhoHo-Godot.apk)
-          notes='Android ARM64, OpenGL ES 3. Đi bộ ở quảng trường và chạm NHIỆM VỤ để tới 6 địa điểm. Bắt đầu ở Phở Mai. Đi vào giữa cửa, ngồi, gọi món rồi ăn. NGẮM → BẮN để bắn. Mặc định NÉT CAO, đổi trong HÀ NỘI. Cùng tên gói GL 0.14.1. Cảnh hư cấu, chưa đo FPS trên Vivo Y21.'
+          notes='Android ARM64, OpenGL ES 3. Đi bộ ở quảng trường và chạm NHIỆM VỤ để tới 6 địa điểm. Bắt đầu ở Phở Mai. Đi vào giữa cửa, ngồi, gọi món rồi ăn. NGẮM → BẮN để bắn. Mặc định NÉT CAO, đổi trong HÀ NỘI. Cài song song với GL 0.14.1, lưu riêng, không cần gỡ bản cũ. Cảnh hư cấu, chưa đo FPS trên Vivo Y21.'
           if [[ -s vk.passed ]]; then
             sha256sum -c vk.passed
             files+=(PhoHo-Vulkan.apk)
             notes="$notes PhoHo-Vulkan.apk dành cho máy hỗ trợ Vulkan Mobile."
           fi
           sha256sum "${files[@]}" > SHA256SUMS
-          if ! gh release view godot-0.15.1 -R "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
-            gh release create godot-0.15.1 -R "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease --title 'Phố Hồ • Hồ Gươm 0.15.1' --notes "$notes OSM © OpenStreetMap contributors, ODbL 1.0." "${files[@]}" SHA256SUMS
+          if ! gh release view godot-0.15.2 -R "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release create godot-0.15.2 -R "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease --title 'Phố Hồ • Hồ Gươm 0.15.2' --notes "$notes OSM © OpenStreetMap contributors, ODbL 1.0." "${files[@]}" SHA256SUMS
           fi

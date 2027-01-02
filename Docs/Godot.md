@@ -1,6 +1,8 @@
 # Phố Hồ · Hồ Gươm trên Android
 
-## Bản 0.15.1 – Quán ven hồ
+## Bản 0.15.2 – Quán ven hồ
+
+Khi chưa có khóa ký cố định, GitHub tạo mã ứng dụng riêng cho mỗi lần build. Bạn có thể giữ game cũ và dữ liệu của game đó. Không tự chép tiến độ giữa hai ứng dụng.
 
 - Chọn **NHIỆM VỤ** khi đi bộ ở quảng trường. Chạm điểm đến để tới trước cửa rồi bước vào. Bạn cũng có thể tự đi bộ tới sáu quán ở bờ hồ.
 - Phở Mai và Cơm Nhà có thực đơn sáng và tối riêng, mỗi quán ba món. Ngồi vào bàn, gọi món rồi ăn. Ăn xong sẽ chạy nhanh hơn trong 150 giây. Chợ bán rau và cam. May An cho mua và mặc lại áo. Cửa hàng vũ khí bán K9 bắn nhanh và cho đổi lại M9 miễn phí.

@@ -1,8 +1,8 @@
 # Phố Hồ · Hồ Gươm
 
-**[Tải Phố Hồ GL 0.15.1 cho Android ARM64](https://github.com/hoanggiahuy942-cpu/PhoHo/releases/download/godot-0.15.1/PhoHo-Godot.apk)** · [Trang phát hành và SHA-256](https://github.com/hoanggiahuy942-cpu/PhoHo/releases/tag/godot-0.15.1) · [Hướng dẫn](Docs/Godot.md)
+**[Tải Phố Hồ GL 0.15.2 cho Android ARM64](https://github.com/hoanggiahuy942-cpu/PhoHo/releases/download/godot-0.15.2/PhoHo-Godot.apk)** · [Trang phát hành và SHA-256](https://github.com/hoanggiahuy942-cpu/PhoHo/releases/tag/godot-0.15.2) · [Hướng dẫn](Docs/Godot.md)
 
-Bản Android Godot có sáu cửa hàng ven hồ cùng chuỗi nhiệm vụ của Mai. Tại quảng trường, đi bộ và bấm **NHIỆM VỤ → PHỞ MAI**. Đẩy cần lên để vào cửa rồi chọn **NGỒI VÀO BÀN → GỌI MÓN → ĂN**. Theo dấu ◆ trong nhật ký. Độ phân giải mặc định **NÉT CAO**. Trên máy nóng hoặc chậm, chạm **HÀ NỘI → NÉT CAO** để đổi sang mức vừa.
+Bản thử này có thể cài song song với GL 0.14.1 và dùng dữ liệu lưu riêng. Bản Android Godot có sáu cửa hàng ven hồ cùng chuỗi nhiệm vụ của Mai. Tại quảng trường, đi bộ và bấm **NHIỆM VỤ → PHỞ MAI**. Đẩy cần lên để vào cửa rồi chọn **NGỒI VÀO BÀN → GỌI MÓN → ĂN**. Theo dấu ◆ trong nhật ký. Độ phân giải mặc định **NÉT CAO**. Trên máy nóng hoặc chậm, chạm **HÀ NỘI → NÉT CAO** để đổi sang mức vừa.
 
 Ảnh chụp trực tiếp từ bản Godot dùng OpenGL ES trên máy tính
 
