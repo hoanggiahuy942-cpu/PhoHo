@@ -77,16 +77,44 @@ jobs:
           if-no-files-found: error
   publish:
     needs: legacy
-    if: needs.legacy.outputs.built == 'true' && github.ref == 'refs/heads/main'
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     permissions:
       contents: write
     steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: actions/download-artifact@v4
         with:
+          name: PhoHo-Unity5-Project
+          path: project
+      - uses: actions/download-artifact@v4
+        if: needs.legacy.outputs.built == 'true'
+        with:
           name: PhoHo-Unity5-APK
-      - env:
+      - name: Package Unity project, editable Blender files and source
+        env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          sha256sum PhoHo-Unity5.apk > SHA256SUMS
-          gh release create "unity5-$GITHUB_RUN_NUMBER" -R "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease --title 'Phố Hồ • Unity 5.6' --notes 'Bản thử Android ARMv7, đồ họa OpenGL ES. © OpenStreetMap contributors, ODbL 1.0.' PhoHo-Unity5.apk SHA256SUMS
+          set -euo pipefail
+          test -s project/Assets/Plugins/PhoHo.dll
+          test -s project/Assets/Resources/city.json
+          mkdir -p project/Blender project/Source/Assets
+          cp Art/{PhoHo,Hanh}.blend project/Blender/
+          cp -r Assets/Scripts Assets/Resources project/Source/Assets/
+          cp -r Unity5 project/Source/
+          mkdir project/Source/Art
+          cp Art/{Font-license.txt,export.py} project/Source/Art/
+          (cd project && zip -qr ../PhoHo-Unity5-Project.zip .)
+          unzip -tq PhoHo-Unity5-Project.zip
+          files=(PhoHo-Unity5-Project.zip)
+          title='Phố Hồ • Dự án Unity 5.6 và Blender'
+          notes='Giải nén rồi mở thư mục có Assets và ProjectSettings bằng Unity 5.6.7f1. Xem README.md trong gói. Mã C# đã biên dịch với thư viện Unity 5.6. Chưa xuất APK Unity do thiếu kích hoạt Editor.'
+          if [[ -s PhoHo-Unity5.apk ]]; then
+            files+=(PhoHo-Unity5.apk)
+            title='Phố Hồ • Unity 5.6 Android và Blender'
+            notes='APK thử nghiệm ARMv7 OpenGL ES. Mã nguồn và hai tệp Blender trong gói dự án.'
+          fi
+          sha256sum "${files[@]}" > SHA256SUMS
+          gh release create "unity5-$GITHUB_RUN_NUMBER" -R "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease --title "$title" --notes "$notes © OpenStreetMap contributors, ODbL 1.0." "${files[@]}" SHA256SUMS

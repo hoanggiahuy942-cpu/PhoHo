@@ -104,6 +104,12 @@ Dữ liệu địa lý © [OpenStreetMap contributors](https://www.openstreetmap
 5. Quầy cô Hạnh bán bánh mì, cà phê và nâng cấp xe. Sau khi đã mua bánh cho bác Sơn, đồ ăn và cà phê giúp chạy nhanh hơn trong một khoảng thời gian. Nâng xe áp dụng cho cả năm mẫu xe máy.
 Các xe máy cách điệu lấy cảm hứng từ Vision, Wave Alpha, Cub 50, Exciter và Air Blade. Từng kiểu có tốc độ tối đa, gia tốc và độ nhạy lái riêng. 10 xe máy và 9 ô tô được đặt quanh bản đồ. Đây là mô hình do dự án tự dựng, không có liên kết với hãng xe.
 
+## Mở bằng Unity 5.6 và Blender
+
+[Tải dự án Unity 5.6.7f1](https://github.com/hoanggiahuy942-cpu/PhoHo/releases/download/unity5-3/PhoHo-Unity5-Project.zip) · [Hướng dẫn](Unity5/README.md)
+
+Giải nén, mở thư mục có Assets và ProjectSettings bằng Unity 5.6.7f1 đã kích hoạt. Hai tệp .blend nằm trong Blender. Để biên dịch lại C# dùng thư mục Source làm gốc. Thư mục gốc của kho GitHub vẫn dành cho Unity 6. Bản phát hành dự án 5.6 này chưa kèm APK Unity.
+
 ## Mở bằng Unity 6
 
 1. Dùng Unity Hub cài **6000.0.62f1** với Android Build Support, Android SDK & NDK Tools và OpenJDK.
