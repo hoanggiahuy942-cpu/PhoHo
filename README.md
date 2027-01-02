@@ -1,8 +1,12 @@
 # Phố Hồ · Hồ Gươm
 
-**[Tải Phố Hồ GL 0.15.2 cho Android ARM64](https://github.com/hoanggiahuy942-cpu/PhoHo/releases/download/godot-0.15.2/PhoHo-Godot.apk)** · [Trang phát hành và SHA-256](https://github.com/hoanggiahuy942-cpu/PhoHo/releases/tag/godot-0.15.2) · [Hướng dẫn](Docs/Godot.md)
+**[Tải Phố Hồ GL 0.16.0 cho Android ARM64](https://github.com/hoanggiahuy942-cpu/PhoHo/releases/download/godot-0.16.0/PhoHo-Godot.apk)** · [Trang phát hành và SHA-256](https://github.com/hoanggiahuy942-cpu/PhoHo/releases/tag/godot-0.16.0) · [Hướng dẫn](Docs/Godot.md)
 
-Bản thử này có thể cài song song với GL 0.14.1 và dùng dữ liệu lưu riêng. Bản Android Godot có sáu cửa hàng ven hồ cùng chuỗi nhiệm vụ của Mai. Tại quảng trường, đi bộ và bấm **NHIỆM VỤ → PHỞ MAI**. Đẩy cần lên để vào cửa rồi chọn **NGỒI VÀO BÀN → GỌI MÓN → ĂN**. Theo dấu ◆ trong nhật ký. Độ phân giải mặc định **NÉT CAO**. Trên máy nóng hoặc chậm, chạm **HÀ NỘI → NÉT CAO** để đổi sang mức vừa.
+**Đổi diện mạo** tại **NHIỆM VỤ → MAY AN**. Đi vào cửa rồi chạm **MAY AN**. Chọn Nam hoặc Nữ, đổi tóc miễn phí, xoay người để xem phía sau và thử áo trước khi mua bằng tiền trong game.
+
+![Tám mẫu tóc và trang phục mới trong Godot](Docs/Adults.png)
+
+Bản thử này có thể cài song song với các bản trước và dùng dữ liệu lưu riêng. Bản Android Godot có sáu cửa hàng ven hồ cùng chuỗi nhiệm vụ của Mai. Tại quảng trường, đi bộ và bấm **NHIỆM VỤ → PHỞ MAI**. Đẩy cần lên để vào cửa rồi chọn **NGỒI VÀO BÀN → GỌI MÓN → ĂN**. Theo dấu ◆ trong nhật ký. Độ phân giải mặc định **NÉT CAO**. Trên máy nóng hoặc chậm, chạm **HÀ NỘI → NÉT CAO** để đổi sang mức vừa.
 
 Ảnh chụp trực tiếp từ bản Godot dùng OpenGL ES trên máy tính
 

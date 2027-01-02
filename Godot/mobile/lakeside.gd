@@ -6,7 +6,14 @@ const NAME=["Phở Mai","Chợ ven hồ","May An","Vũ khí","Ngân hàng","Cơm
 const SIGNS=["PHỞ MAI","CHỢ VEN HỒ","MAY AN","VŨ KHÍ","NGÂN HÀNG","CƠM NHÀ"]
 const COLORS=["276e62","e88332","9c527a","3b6480","b63e39","c86638"]
 const STYLE=["fff9f2","26685d","b13e37","394571"]
-const CLOTH=["Sơ mi ngà","Áo ngọc bích","Áo đỏ gạch","Áo chàm"]
+const CLOTH=["Sơ mi ngà","Polo ngọc bích","Cổ tàu thêu đào","Khoác chàm"]
+const CUTS=[["Rẽ ngôi","Vuốt ngược","Mái lệch","Cắt sát"],["Bob mái lệch","Đuôi ngựa","Tết bím","Dài thả"]]
+var female=false
+var cut=0
+var trial=0
+var fitting
+var camera_pose:Transform3D
+var camera_fov:float
 const FOOD=[["Phở bò tái","Xôi gà","Bún riêu"],["Bún chả","Cơm cá kho","Bò sốt vang"]]
 const FEES=[[18,12,15],[25,28,34]]
 const PLOT=["Bữa sáng của Mai","Đi chợ giúp mẹ","Giao giỏ hàng","Chiếc áo mới","Tờ biên nhận","Đêm bên hồ"]
@@ -45,6 +52,8 @@ func setup(plaza):
     goal=GOAL[chapter]
     owned=g.storage.get_value("lake","owned",1)
     equipped=clampi(g.storage.get_value("lake","shirt",0),0,3)
+    female=g.storage.get_value("lake","female",false)
+    cut=clampi(g.storage.get_value("lake","cut",0),0,3)
     automatic=g.storage.get_value("lake","automatic",false)
     weapon=1 if automatic and g.storage.get_value("lake","weapon",0)==1 else 0
     basket=g.storage.get_value("lake","basket",false)
@@ -90,13 +99,13 @@ func wall(x,z,w,d):
     p.stops.append(Rect2(x-w*.5,FRONT+z-d*.5,w,d))
 
 func store_state():
-    var record={"chapter":chapter,"owned":owned,"shirt":equipped,"automatic":automatic,"weapon":weapon,"basket":basket,"ending":ending,"cooldown":cooldown}
+    var record={"female":female,"cut":cut,"chapter":chapter,"owned":owned,"shirt":equipped,"automatic":automatic,"weapon":weapon,"basket":basket,"ending":ending,"cooldown":cooldown}
     for key in record:g.storage.set_value("lake",key,record[key])
 
 func wear():
-    for piece in [p.walker.body]+p.walker.arms:
-        PAINT.apply(piece,"palette",Color(STYLE[equipped]))
-        PAINT.apply(piece,"fabric",float(equipped))
+    var change=p.walker.narrow!=female
+    p.walker.dress(g,female,cut,equipped,Color(STYLE[equipped]))
+    if change:p.world.fall.refit()
     p.world.combat.equip(weapon)
 
 func reset():
@@ -118,7 +127,28 @@ func near_id():
 func destination(i):
     return Vector3(X[i],.043,FRONT-1.32) if i>=0 else Vector3(1.87,.037,7.35)
 
+# Xem thử trên sân lát đá. Dùng camera chính trong lúc tạm dừng,
+# không cần thêm viewport hay kết cấu render trên điện thoại.
+func showroom():
+    camera_pose=g.camera.transform
+    camera_fov=g.camera.fov
+    trial=equipped
+    fitting=p.actor(female,STYLE[trial],true)
+    fitting.identity(g,0)
+    fitting.position=Vector3(1.72,.042,7.58)
+    fitting.rotation.y=.32
+    fitting.dress(g,female,cut,trial,Color(STYLE[trial]))
+    g.camera.fov=42.
+    var center=fitting.position+Vector3(-.96,.91,0.)
+    g.camera.position=center+Vector3(0,.075,-2.91)
+    g.camera.look_at(center)
+
 func close():
+    if fitting:
+        g.camera.transform=camera_pose
+        g.camera.fov=camera_fov
+        fitting.queue_free()
+        fitting=null
     panel=""
     status=""
     g.hud.clear_inputs()
@@ -136,6 +166,7 @@ func open(key):
     g.speed=0.
     p.world.combat.reset()
     g.get_tree().paused=true
+    if key=="shop" and current==2:showroom()
 
 func advance(reward):
     g.money+=reward
@@ -199,9 +230,22 @@ func buy(key):
                 g.message("Cam tươi  •  Chạy nhanh hơn trong 90 giây")
             else:return
         2:
-            if !key.begins_with("shirt"):return
-            var n=key.substr(5).to_int()
-            if n<0 or n>=4:return
+            if !fitting:return
+            status=""
+            if key!="apply":
+                if key=="turn":fitting.rotate_y(PI*.5)
+                elif key=="shape" or key=="cut":
+                    if key=="shape":female=!female
+                    else:cut=(cut+1)%4
+                    wear()
+                    g.save()
+                elif key.begins_with("shirt"):
+                    trial=clampi(key.substr(5).to_int(),0,3)
+                else:return
+                fitting.dress(g,female,cut,trial,Color(STYLE[trial]))
+                g.hud.queue_redraw()
+                return
+            var n=trial
             if (owned & (1<<n))==0 and !charge(18):return
             owned|=1<<n
             equipped=n
@@ -290,7 +334,7 @@ func tick(dt):
         if d<12.:
             npc.pose(0.,dt,p.time+i,false,d)
             npc.arms[1].rotation.x=.39+sin(p.time*2.+i)*.13
-            PAINT.apply(npc.arms[1],"flex",Vector2(.3,.86))
+            PAINT.apply(npc.arms[1],"flex",Vector2(npc.elbow,.86))
     for guest in diners:
         guest.visible=guest.position.distance_squared_to(g.player.position)<196.
         if guest.visible:
@@ -328,6 +372,25 @@ func tick(dt):
 func draw(ui):
     var x=ui.w*.5
     var y=ui.h*.5
+    if fitting:
+        var left=ui.w-663
+        var top=y-293
+        var dark=Color("233d4b")
+        ui.box(Rect2(left-30,top,661,586),Color("0d202bec"),34)
+        ui.label("MAY AN    /    PHÒNG THỬ",left,top+48,24,ui.MINT)
+        ui.label("%dk ₫"%g.money,left+430,top+48,23,ui.SUN,1)
+        ui.button("life:close","ĐÓNG",left+476,top+18,122,60)
+        ui.label("Diện mạo   •   Đổi miễn phí và lưu ngay",left,top+109,21)
+        ui.button("life:shape","Nữ   ⇄" if female else "Nam   ⇄",left,top+138,155,76,Color.WHITE,dark)
+        ui.button("life:cut","Tóc   /   "+CUTS[int(female)][cut]+"   ›",left+167,top+138,307,76,Color.WHITE,dark)
+        ui.button("life:turn","Xoay",left+486,top+138,112,76,ui.SUN,dark)
+        ui.label("Thử trang phục",left,top+252,22,ui.MINT)
+        for i in 4:
+            ui.button("life:shirt"+str(i),CLOTH[i],left+i%2*305,top+280+floori(i/2.)*86,293,74,Color.WHITE,Color("267867") if trial==i else dark)
+        var action="Đang mặc" if trial==equipped else "Mặc bộ này" if owned & (1<<trial) else "Mua và mặc   •   18k ₫"
+        ui.button("life:apply",action,left,top+465,598,75,Color("102032"),ui.MINT)
+        ui.label(status,left,top+562,19,ui.SUN)
+        return
     if panel!="":
         ui.draw_rect(Rect2(0,0,ui.w,ui.h),Color("06131ed4"))
         ui.box(Rect2(x-451,y-265,902,530),Color("112633fc"),34)
@@ -352,11 +415,6 @@ func draw(ui):
             title="Chợ sớm   /   Rau quả"
             if !basket:options.append(["basket","Giỏ rau   •   9k"])
             options.append(["fruit","Ăn cam   •   5k"])
-        elif current==2:
-            title="Chọn trang phục"
-            for i in 4:
-                var price="Đang mặc" if equipped==i else "Mặc" if (owned & (1<<i)) else "18k"
-                options.append(["shirt"+str(i),CLOTH[i]+"   /   "+price])
         elif current==3:
             title="Trang bị   /   "+("K9" if weapon else "M9")
             options=[["pistol","M9   •   Đã có"],["auto","K9   •   "+("Đã có" if automatic else "48k")]]

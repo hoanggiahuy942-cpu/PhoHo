@@ -34,7 +34,7 @@ func setup(game):
     guest=preload("res://cast.gd").new()
     add_child(guest)
     guest.setup(g,true,Color("e66b63"))
-    guest.scale=Vector3.ONE*.93
+    guest.identity(g,11)
     pin=MeshInstance3D.new()
     var ring=TorusMesh.new()
     ring.inner_radius=2.85

@@ -112,7 +112,7 @@ func setup(game):
     g.person(self,-7.85,-20.33,0,2)
     for i in 16:
         var npc=actor(i%2==0,COLORS[i%8])
-        npc.scale=Vector3.ONE*(.89+.025*(i%6))
+        npc.scale=Vector3.ONE*(.956+.017*(i%6))
         npc.identity(g,i+1)
         people.append(npc)
     for i in 10:

@@ -1,6 +1,16 @@
 # Phố Hồ · Hồ Gươm trên Android
 
-## Bản 0.15.2 – Quán ven hồ
+## Bản 0.16.0 – Phòng thử đồ May An
+
+Vào **NHIỆM VỤ → MAY AN**, đi thẳng qua cửa và chạm **MAY AN**. Chạm **Nam ⇄** hoặc **Nữ ⇄** để đổi dáng người. Nút **Tóc** chuyển qua bốn kiểu tóc của mỗi dáng. **Xoay** quay 90° mỗi lần. Dáng người và tóc lưu ngay, miễn phí. Thử áo rồi chạm **Mua và mặc** để trả 18k tiền trong game. Mặc lại đồ đã mua không mất tiền. Áo thêu hoa đào lấy cảm hứng từ kiểu cổ đứng, không phải áo dài truyền thống.
+
+![Xem sau lưng trong phòng thử](MayAn.png)
+
+- Người đi bộ, người bán hàng, khách trong quán và người chơi dùng cùng bộ phận cơ thể. Nam cao tham chiếu 1,76 m và nữ 1,64 m trước khi thay đổi chiều cao của NPC. Dữ liệu là hai mẫu HM08, không phải số đo trung bình của người Việt.
+- [tailor.py](../Godot/tailor.py) căn đỉnh theo trục đứng từ lòng bàn chân. Mốc nam và nữ lần lượt là mắt 1,644 / 1,532 m, vai 1,389 / 1,301 m, hông 0,922 / 0,838 m, gối 0,494 / 0,461 m và cổ chân 0,072 / 0,070 m. Các mốc lấy từ tâm nhóm joint của MakeHuman sau khi cộng target và chuẩn hóa chiều cao. [cast.gd](../Godot/cast.gd) điều khiển dáng, khớp uốn mềm ở tay chân và tư thế ngồi. Vật lý ngã dùng bộ xương đơn giản năm phần. Đây là mô hình cách điệu, chưa dùng mô phỏng vải hoặc tóc động.
+- Dùng `python3 Art/people.py THU_MUC_NGUON --hair` để tạo lại tám lưới tóc CC0 và atlas 1024 × 512 từ [bộ nguồn](Assets09.md). Tóc và áo ngoài tắt khi NPC đi xa quá 19 m, hiện lại dưới 16 m. Xe máy do người chơi điều khiển dùng cùng diện mạo và có thêm mũ bảo hiểm. Tài xế nền và hành khách ngồi sau dùng lưới đơn giản.
+
+### Quán ven hồ
 
 Khi chưa có khóa ký cố định, GitHub tạo mã ứng dụng riêng cho mỗi lần build. Bạn có thể giữ game cũ và dữ liệu của game đó. Không tự chép tiến độ giữa hai ứng dụng.
 

@@ -19,12 +19,22 @@ func bind(body,shape,model):
     body.add_child(self)
     set_process(false)
 
+func refit():
+    capsule.shape.height=visual.stature*scale_factor
+    capsule.position.y=capsule.shape.height*.5
+    if rig:
+        rig.queue_free()
+        rig=null
+        simulator=null
+        hips=null
+
 func build():
     rig=Skeleton3D.new()
     actor.add_child(rig)
     simulator=PhysicalBoneSimulator3D.new()
-    var anchors=[Vector3(0,1.23,0),Vector3(-.218,1.29,0),Vector3(.218,1.29,0),
-        Vector3(-.096,.83,0),Vector3(.096,.83,0)]
+    var anchors=[Vector3.UP*(visual.hip+visual.stature)*.5]
+    for side in [-1,1]:anchors.append(Vector3(side*visual.shoulder_width,visual.shoulder,0))
+    for side in [-1,1]:anchors.append(Vector3(side*visual.hip_width,visual.hip,0))
     for i in 5:
         rig.add_bone(["Torso","ArmL","ArmR","LegL","LegR"][i])
         if i:rig.set_bone_parent(i,0)
@@ -41,7 +51,7 @@ func build():
         var col=CollisionShape3D.new()
         var shape=CapsuleShape3D.new()
         shape.radius=(.195 if i==0 else .069 if i<3 else .092)*scale_factor
-        shape.height=(.96 if i==0 else .675 if i<3 else .812)*scale_factor
+        shape.height=(visual.stature-visual.hip if i==0 else visual.wrist+.15 if i<3 else visual.hip)*scale_factor
         col.shape=shape
         part.add_child(col)
         simulator.add_child(part)

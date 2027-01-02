@@ -83,6 +83,9 @@ def forearm():
 base,uv,groups=parse((root/'base.obj').read_text())
 faces=Image.new('RGB',(2048,1024),(175,124,98))
 detail=Image.new('RGBA',(1024,1024))
+# Một atlas 4 x 2 cho các kiểu tóc. Lưới gắn theo cùng đỉnh sọ như mắt.
+hair_atlas=Image.new('RGBA',(1024,512))
+styles=[['short02','short01','short03','short04'],['bob01','ponytail01','braid01','long01']]
 for n,sex in enumerate(['male','female']):
     verts=base.copy()
     for line in (root/(sex+'.target')).read_text().splitlines():
@@ -94,6 +97,19 @@ for n,sex in enumerate(['male','female']):
     def position(pt):
         x,y,w=pt
         return np.array([x*scale,1.622+(y-eye[1])*scale,(w-.22)*scale])
+    for slot,item in enumerate(styles[n]):
+        path='hair/'+item+'/'+item
+        obj,t,polys=fitted(path,verts)
+        tile=tex(path+'_diffuse.png').resize((256,256),Image.Resampling.LANCZOS)
+        hair_atlas.paste(tile,(256*slot,256*n))
+        buf=bytearray()
+        for tri in polys:
+            for i,j in tri:
+                u,v=np.clip(t[j],0,1)
+                emit(buf,position(obj[i]),(256*slot+2+252*u)/1024,
+                     1-(256*n+2+252*(1-v))/512,73)
+        save('Hair'+('F' if n else 'M')+str(slot),buf)
+    if '--hair' in sys.argv:continue
     texture=tex('skins/young_asian_'+sex+'/young_lightskinned_'+sex+'_diffuse3.png').resize((1024,1024),Image.Resampling.LANCZOS)
     if not n:forearm()
     mask=Image.new('L',(1024,1024))
@@ -121,5 +137,7 @@ for n,sex in enumerate(['male','female']):
                 p=position(obj[i])
                 emit(buf,p,(x+2+t[j,0]*508)/1024,1-(y+2+(1-t[j,1])*508)/1024,69+kind)
     save('FaceF' if n else 'FaceM',buf)
+hair_atlas.save(art/'Materials'/'Hair.webp',quality=86)
+if '--hair' in sys.argv:sys.exit()
 faces.save(art/'Materials'/'Skin.webp',quality=92)
 detail.save(art/'Materials'/'Details.webp',quality=87)

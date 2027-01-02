@@ -113,6 +113,9 @@ func load_meshes() -> bool:
     var smooth_art=art.duplicate()
     smooth_art.set_shader_parameter("smooth_body",true)
     smooth_art.set_shader_parameter("tet",false)
+    # Tóc dùng lại khe sampler của mắt, không tăng số texture unit trên GLES.
+    var hair_art=smooth_art.duplicate()
+    hair_art.set_shader_parameter("features",load("res://data/Hair.webp"))
     var normals={}
     var data=FileAccess.open("res://data/smooth.dat",FileAccess.READ)
     if !data:return false
@@ -131,7 +134,7 @@ func load_meshes() -> bool:
         var points=stream.get_buffer(n*12).to_vector3_array()
         var colors=stream.get_buffer(n*4)
         if points.size()!=n or colors.size()!=n*4:return false
-        bank[label]=make_mesh(points,colors,normals.get(label),smooth_art)
+        bank[label]=make_mesh(points,colors,normals.get(label),hair_art if label.begins_with("Hair") else smooth_art)
 
     return bank.has_all(["Square","Fountain","SleeveL","PortraitM","Car0","Rim"])
 
@@ -299,18 +302,17 @@ func build_alley():
     alley.add_child(petals)
 
 func person(parent,x,z,a,kind):
-    var body=spawn(parent,"Resident"+str(kind),x,.12,z,a)
-    body.visibility_range_end=22
-    var cloth=Color("ce7155") if kind==0 else Color("509797")
-    PAINT.apply(body,"palette",cloth)
-    for sign_x in [-1,1]:
-        var arm=spawn(body,"Arm",sign_x*.215,1.32)
-        arm.rotation.x=.48 if kind==2 else .09
-        PAINT.apply(arm,"palette",cloth)
-        arm.visibility_range_end=22
-        var leg=spawn(body,"LegWoman" if kind==0 else "LegDenim",sign_x*.096,.84)
-        leg.visibility_range_end=22
-    return body
+    var person_model=preload("res://cast.gd").new()
+    parent.add_child(person_model)
+    var seed_value=posmod(roundi(z*7+x*5),31)+1
+    person_model.setup(self,kind==0 or seed_value%3==0,Color(plaza.COLORS[seed_value%8]))
+    person_model.identity(self,seed_value)
+    person_model.position=Vector3(x,.058,-z)
+    person_model.rotation.y=-a
+    for mesh in [person_model.body]+person_model.arms+person_model.legs:
+        mesh.visibility_range_end=16.
+    if kind==2:person_model.arms[1].rotation.x=.48
+    return person_model
 
 func rebike():
     if square:plaza.world.motor()
@@ -330,12 +332,14 @@ func rebike():
         var tyre=spawn(vehicle,("TireBlade" if blade else "TireWave")+("Back" if i<0 else "Front"),0,.264 if blade else .286,i*(.645 if blade else .6125))
         wheels.append(tyre)
     if square and plaza.walking:return
-    var rider=spawn(vehicle,"TetNam" if tet else "RidePolo",0,-.017 if blade else -.026,-.306 if blade else -.292)
-    PAINT.apply(rider,"palette",Color("fff9f2"))
-    for i in [-1,1]:
-        var arm=spawn(rider,"TetArm" if tet else "RideArmNPC",i*.219,1.32)
-        PAINT.apply(arm,"palette",Color("fff9f2"))
-        spawn(rider,"TetLeg" if tet else "LegBent",i*.202,.84).scale.x=i
+    var rider=preload("res://cast.gd").new()
+    vehicle.add_child(rider)
+    var style=plaza.life
+    rider.setup(self,style.female,Color(style.STYLE[style.equipped]),true)
+    rider.identity(self,0)
+    rider.dress(self,style.female,style.cut,style.equipped,Color(style.STYLE[style.equipped]))
+    rider.position.z=.306 if blade else .292
+    rider.ride_pose(self,blade)
     if tet:spawn(vehicle,"Qua")
 
 func start(id):
@@ -521,7 +525,7 @@ func _process(dt):
             coin.rotation.y=.91*sin(elapsed*3)
         for seller in shops:
             if absf(seller.position.z-player.position.z)<22:
-                seller.get_child(0).rotation.x=.62+.28*sin(elapsed*3+seller.position.z)
+                seller.arms[0].rotation.x=.62+.28*sin(elapsed*3+seller.position.z)
     hud.queue_redraw()
 
 func smoke():

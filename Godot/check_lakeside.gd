@@ -56,6 +56,18 @@ func test():
     l=g.plaza.life
     ui=g.hud
     var c=g.plaza.world.combat
+    var cuts={}
+    var outfits={}
+    for npc in g.plaza.people:
+        cuts[npc.hair.mesh]=true
+        outfits[npc.coat.mesh]=true
+        assert(npc.shoulder>npc.hip and npc.hip>npc.knee)
+        assert(absf(npc.legs[0].mesh.get_aabb().position.y+npc.hip)<.001)
+        npc.pose(0.,.016,0.,false,25.)
+        assert(!npc.hair.visible and !npc.coat.visible)
+        npc.pose(0.,.016,0.,false,8.)
+        assert(npc.hair.visible and npc.coat.visible)
+    assert(cuts.size()==8 and outfits.size()==8)
     assert(g.crisp and root.scaling_3d_scale>.99)
     await button("aim")
     var at=Vector2(ui.w-111,ui.h-119)
@@ -79,6 +91,13 @@ func test():
     await order(1)
     await enter(2)
     await button("life:shirt2")
+    assert(l.trial==2 and l.equipped==0 and paused)
+    await button("life:shape")
+    await button("life:cut")
+    await button("life:turn")
+    assert(l.female and l.cut==1 and g.plaza.walker.narrow)
+    assert(is_equal_approx(g.plaza.world.fall.capsule.shape.height,1.64))
+    await button("life:apply")
     assert(l.equipped==2 and l.chapter==4)
     await enter(3)
     var cash=g.money
@@ -115,5 +134,6 @@ func test():
     var saved=ConfigFile.new()
     assert(saved.load("user://lantern.cfg")==OK)
     assert(saved.get_value("lake","chapter")==5 and saved.get_value("lake","shirt")==2 and saved.get_value("lake","automatic"))
+    assert(saved.get_value("lake","female") and saved.get_value("lake","cut")==1)
     print("LAKESIDE PASS")
     quit()

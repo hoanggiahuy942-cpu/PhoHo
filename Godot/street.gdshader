@@ -10,6 +10,8 @@ uniform sampler2D stones : source_color, repeat_enable, filter_linear_mipmap;
 uniform sampler2D skin_map : source_color, filter_linear_mipmap;
 uniform sampler2D features : source_color, filter_linear_mipmap;
 uniform float ankle=0.;
+uniform float foot_pivot=.709;
+uniform float eye_shift=0.;
 uniform vec2 flex = vec2(0.);
 uniform float fabric=0.;
 varying vec2 weave;
@@ -26,18 +28,19 @@ void vertex(){
     weave=VERTEX.xy;
     vec3 packed_uv=floor(ink.rgb*255.+.5);
     face_uv=(packed_uv.xy*16.+vec2(floor(packed_uv.b/16.),mod(packed_uv.b,16.)))/4095.;
-    if(smooth_body && ink.a*255.>=67.5 && ink.a*255.<71.5){
-        float face=smoothstep(1.405,1.52,VERTEX.y);
-        float jaw=face*(1.-smoothstep(1.49,1.603,VERTEX.y));
+    if(smooth_body && ((ink.a*255.>=67.5 && ink.a*255.<71.5) || abs(ink.a*255.-73.)<.1)){
+        float head_y=VERTEX.y-eye_shift;
+        float face=smoothstep(1.405,1.52,head_y);
+        float jaw=face*(1.-smoothstep(1.49,1.603,head_y));
         VERTEX.x*=1.+profile.x*.057*face+profile.y*.117*jaw;
         VERTEX.z+=jaw*.013*profile.z;
         VERTEX.y+=.011*profile.z*face;
     }
     if(flex.x>0.){
         if(abs(ankle)>.001){
-            float angle=ankle*smoothstep(.66,.756,-VERTEX.y);
+            float angle=ankle*smoothstep(foot_pivot-.045,foot_pivot+.045,-VERTEX.y);
             mat2 foot=mat2(vec2(cos(angle),sin(angle)),vec2(-sin(angle),cos(angle)));
-            VERTEX.yz=foot*(VERTEX.yz+vec2(.709,0.))-vec2(.709,0.);
+            VERTEX.yz=foot*(VERTEX.yz+vec2(foot_pivot,0.))-vec2(foot_pivot,0.);
             NORMAL.yz=foot*NORMAL.yz;
         }
         float a=flex.y*smoothstep(flex.x-.084,flex.x+.084,-VERTEX.y);
@@ -78,6 +81,14 @@ void fragment(){
             base=t==70.?vec3(.03,.017,.012):vec3(1.,.82,.73)*v;
             ROUGHNESS=.61;
         }
+    }else if(t==73.){
+        vec4 strands=texture(features,face_uv,-.3);
+        if(strands.a<.32)discard;
+        base=palette.rgb*(.43+strands.g*2.1);
+        ROUGHNESS=.56;
+    }else if(t==74.){
+        base=palette.rgb*(.45+ink.g*1.3);
+        ROUGHNESS=.94;
     }else if(t==72.){
         vec2 st=vec2(point.x+point.z*.6,point.y+point.z*.4);
         vec3 grain=texture(plaster,st*vec2(.68,.19)).rgb;

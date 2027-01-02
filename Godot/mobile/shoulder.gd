@@ -175,7 +175,7 @@ func frame(_dt,dir,d):
     actor.body.rotation.x=pitch*.13
     actor.body.position.z=-1.23*sin(actor.body.rotation.x)
     actor.body.rotation.y=-.095
-    var grip=g.player.position+Vector3.UP*1.34+right*.113+(-dir*cos(pitch)+Vector3.UP*sin(pitch))*(.57-recoil*.05)
+    var grip=g.player.position+Vector3.UP*(actor.shoulder-.04)+right*.113+(-dir*cos(pitch)+Vector3.UP*sin(pitch))*(actor.wrist+.019-recoil*.05)
     prop.global_position=grip
     prop.look_at(grip+toward,Vector3.UP)
     ready_pose=true
@@ -183,8 +183,10 @@ func frame(_dt,dir,d):
     for i in 2:
         var arm=actor.arms[i]
         var offset=actor.to_local(grip-right*.043*(1-i))-arm.position
-        var reach=clampf(offset.length(),.12,.646)
-        var bend=acos(clampf((reach*reach-.3*.3-.35*.35)/(.6*.35),-1.,1.))
-        var lift=atan2(.35*sin(bend),.3+.35*cos(bend))
+        var a=actor.elbow
+        var b=actor.wrist-a+.089
+        var reach=clampf(offset.length(),.12,a+b-.001)
+        var bend=acos(clampf((reach*reach-a*a-b*b)/(2.*a*b),-1.,1.))
+        var lift=atan2(b*sin(bend),a+b*cos(bend))
         arm.rotation=Vector3(acos(-offset.y/offset.length())-lift,atan2(-offset.x,-offset.z),0.)
-        PAINT.apply(arm,"flex",Vector2(.3,bend))
+        PAINT.apply(arm,"flex",Vector2(a,bend))

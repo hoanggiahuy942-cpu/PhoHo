@@ -5,7 +5,7 @@ root=Path(__file__).resolve().parent
 out=root/'data'
 out.mkdir(exist_ok=True)
 art=root.parent/'Art'
-for name in ('Skin.webp','Details.webp','Hoi.png','Nang.png','Mai.png','road.jpg','plaster.jpg','signs.jpg','foliage.webp','Ngo.png','pavers.jpg'):
+for name in ('Skin.webp','Hair.webp','Details.webp','Hoi.png','Nang.png','Mai.png','road.jpg','plaster.jpg','signs.jpg','foliage.webp','Ngo.png','pavers.jpg'):
     shutil.copyfile(art/'Materials'/name,out/name)
 with open(root.parent/'Lite/out/assets/city.bin','rb') as source, open(out/'scene.meshdata','wb') as f:
     def read(fmt):return struct.unpack('>'+fmt,source.read(struct.calcsize('>'+fmt)))

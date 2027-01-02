@@ -24,8 +24,8 @@ jobs:
           base=https://github.com/godotengine/godot-builds/releases/download/4.7.2-stable
           tpl="$HOME/.local/share/godot/export_templates/4.7.2.stable"
           mkdir -p "$tpl"
-          curl -fsSL --retry 3 "$base/Godot_v4.7.2-stable_linux.x86_64.zip" -o /tmp/editor.zip
-          curl -fsSL --retry 3 "$base/Godot_v4.7.2-stable_export_templates.tpz" -o /tmp/templates.zip
+          curl -fsSL --retry 4 --retry-all-errors "$base/Godot_v4.7.2-stable_linux.x86_64.zip" -o /tmp/editor.zip
+          curl -fsSL --retry 4 --retry-all-errors "$base/Godot_v4.7.2-stable_export_templates.tpz" -o /tmp/templates.zip
           unzip -j /tmp/editor.zip -d /tmp/
           mv /tmp/Godot_v4.7.2-stable_linux.x86_64 /tmp/godot
           unzip -j /tmp/templates.zip templates/android_release.apk -d "$tpl"
@@ -41,7 +41,7 @@ jobs:
           python3 - <<'PYTHON'
           from pathlib import Path
           for name, key in [('project.godot','config/version'),('export_presets.cfg','version/name')]:
-              assert key+'="0.15.2"' in (Path("Godot")/name).read_text()
+              assert key+'="0.16.0"' in (Path("Godot")/name).read_text()
           PYTHON
           bash Lite/test.sh
           python3 Godot/prepare.py
@@ -162,13 +162,13 @@ jobs:
           test -s gles.passed
           sha256sum -c gles.passed
           files=(PhoHo-Godot.apk)
-          notes='Android ARM64, OpenGL ES 3. Đi bộ ở quảng trường và chạm NHIỆM VỤ để tới 6 địa điểm. Bắt đầu ở Phở Mai. Đi vào giữa cửa, ngồi, gọi món rồi ăn. NGẮM → BẮN để bắn. Mặc định NÉT CAO, đổi trong HÀ NỘI. Cài song song với GL 0.14.1, lưu riêng, không cần gỡ bản cũ. Cảnh hư cấu, chưa đo FPS trên Vivo Y21.'
+          notes='Android ARM64, OpenGL ES 3. May An có phòng thử đồ, 2 dáng người, 8 kiểu tóc và 4 bộ đồ. Đi bộ ở quảng trường và chạm NHIỆM VỤ để tới 6 địa điểm. Bắt đầu ở Phở Mai. Đi vào giữa cửa, ngồi, gọi món rồi ăn. NGẮM → BẮN để bắn. Mặc định NÉT CAO, đổi trong HÀ NỘI. Cài song song với các bản cũ, lưu riêng, không cần gỡ bản cũ. Cảnh hư cấu, chưa đo FPS trên Vivo Y21.'
           if [[ -s vk.passed ]]; then
             sha256sum -c vk.passed
             files+=(PhoHo-Vulkan.apk)
             notes="$notes PhoHo-Vulkan.apk dành cho máy hỗ trợ Vulkan Mobile."
           fi
           sha256sum "${files[@]}" > SHA256SUMS
-          if ! gh release view godot-0.15.2 -R "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
-            gh release create godot-0.15.2 -R "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease --title 'Phố Hồ • Hồ Gươm 0.15.2' --notes "$notes OSM © OpenStreetMap contributors, ODbL 1.0." "${files[@]}" SHA256SUMS
+          if ! gh release view godot-0.16.0 -R "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release create godot-0.16.0 -R "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease --title 'Phố Hồ • Hồ Gươm 0.16.0' --notes "$notes OSM © OpenStreetMap contributors, ODbL 1.0." "${files[@]}" SHA256SUMS
           fi

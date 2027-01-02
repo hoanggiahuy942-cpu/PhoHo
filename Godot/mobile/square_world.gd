@@ -36,7 +36,7 @@ func bind_body(actor,visual,limp):
     actor.collision_mask=1
     var cap=CapsuleShape3D.new()
     cap.radius=.266
-    cap.height=1.72*visual.scale.y
+    cap.height=visual.stature*visual.scale.y
     var col=shape(actor,cap,Vector3.UP*cap.height*.5)
     visual.reparent(actor,false)
     visual.position=Vector3.ZERO
@@ -169,7 +169,7 @@ func pedestrian_step(dt):
         npc.pose(0. if wave else ped.velocity.slide(Vector3.UP).length(),dt,plaza.time+i,wave,d)
         if !wave and ped.state==PED.State.IDLE:
             npc.arms[1].rotation.x=.47+.08*sin(plaza.time*3.+i)
-            PAINT.apply(npc.arms[1],"flex",Vector2(.3,1.68))
+            PAINT.apply(npc.arms[1],"flex",Vector2(npc.elbow,1.68))
 
 func remove_car():
     if car:

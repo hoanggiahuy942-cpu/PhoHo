@@ -142,12 +142,13 @@ def bake(f):
     # Tách lốp khỏi thân để xoay theo từng bánh VehicleWheel3D.
     from motors import car, wheel
     import riverside
+    import tailor
     def tyre(r):
         for a,b,c,col in wheel(0,0,r,1):
             yield (*((x,y-r,z) for x,y,z in (a,b,c)),col)
     vehicles=[('Chassis'+str(i),car(i,False)) for i in range(4)]
     vehicles.extend([('Rim',tyre(.337)),('RimLow',tyre(.307))])
-    for name,geo in riverside.entries()+vehicles+[('Fountain',pool()),('Terrace',balcony()),('Square',ground()),('PortraitM',portrait()),('PortraitF',portrait(True)),('SleeveL',sleeve(True)),('SleeveR',sleeve(False)),('Sling',accessories()),('RideGuest',passenger()),('Bench',bench()),('Bus',bus()),('LegDark',trousers()),('RidePolo',rider()),('LegBent',seated())]+[('Facade'+str(i),upper(i)) for i in range(4)]:
+    for name,geo in list(tailor.entries())+riverside.entries()+vehicles+[('Fountain',pool()),('Terrace',balcony()),('Square',ground()),('SleeveL',sleeve(True)),('SleeveR',sleeve(False)),('Sling',accessories()),('RideGuest',passenger()),('Bench',bench()),('Bus',bus()),('LegDark',trousers()),('RideHelmet',helmet()),('LegBent',seated())]+[('Facade'+str(i),upper(i)) for i in range(4)]:
         verts=bytearray()
         inks=bytearray()
         for a,b,c,col in geo:
@@ -213,7 +214,7 @@ def normals(path):
         while size:=f.read(1):
             name=f.read(size[0])
             n,=struct.unpack('<I',f.read(4))
-            if not name.startswith((b'Portrait',b'Sleeve',b'Leg',b'Resident',b'Tet',b'Arm',b'Ride')):
+            if not name.startswith((b'Portrait',b'Coat',b'Hair',b'Sleeve',b'Leg',b'Resident',b'Tet',b'Arm',b'Ride')):
                 f.seek(n*16,1)
                 continue
             vs=list(struct.iter_unpack('<fff',f.read(n*12)))
@@ -290,9 +291,7 @@ def trousers():
     for a,b,c,t in skull('Trainer'):
         yield a,b,c,tuple((min(255,r+82),min(255,g+82),min(255,b+80),46) for r,g,b,m in t)
 
-def rider():
-    yield from portrait()
-    yield from accessories(True)
+def helmet():
     yield from mark(oval(0,1.703,-.012,.123,.132,.155,0x4c5866,22,11),125)
     yield from oval(0,1.678,.09,.127,.015,.114,0x262328,18,5)
     for s in (-1,1):
