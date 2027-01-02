@@ -8,6 +8,7 @@ var menu=false
 var clean=false
 var held={}
 var axis=0.
+var stick=Vector2.ZERO
 var w=1280.
 var h=720.
 var font=ThemeDB.fallback_font
@@ -51,6 +52,7 @@ func looking():return down("look")
 func clear_inputs():
     held.clear()
     axis=0.
+    stick=Vector2.ZERO
 
 func toggle():
     clear_inputs()
@@ -72,11 +74,23 @@ func use(id):
         g.quality()
         g.save()
         queue_redraw()
+    elif id=="mount":
+        if g.jobs.busy():g.message("Hoàn thành hoặc hủy cuốc trước")
+        else:g.plaza.mount()
+    elif id=="offer":g.jobs.offer()
+    elif id=="decline" or id=="cancel":
+        g.jobs.cancel()
+        g.message("Đã bỏ cuốc")
+    elif id=="accept":g.jobs.accept()
+    elif id=="stop":g.jobs.stop()
+    elif id=="greet":g.plaza.greet()
     elif id=="camera":
         g.mode=(g.mode+1)%5
         g.reset_view()
     elif id=="ride":
-        if absf(g.speed)>.7:g.message("Phanh để đổi xe")
+        if g.jobs.busy():g.message("Hoàn thành hoặc hủy cuốc trước")
+        elif g.square and g.model==2 and g.plaza.blocked(g.player.position,1.15):g.message("Ra chỗ rộng để đổi ô tô")
+        elif absf(g.speed)>.7:g.message("Phanh để đổi xe")
         else:
             g.model=(g.model+1)%(3 if g.tet else 4)
             g.rebike()
@@ -100,24 +114,36 @@ func _input(e):
     var id=e.index if touch else -1
     var p=e.position
     if e is InputEventScreenDrag or e is InputEventMouseMotion:
+        if held.get(id)=="walk":set_stick(p)
         if held.get(id)=="look":g.drag+=Vector2(-TAU*e.relative.x/w,1.95*e.relative.y/h)
         if held.get(id)=="steer":axis=clampf((p.x-163.)/82.,-1,1)
         return
     if !e.pressed or (touch and e.canceled):
         if held.get(id)=="steer":axis=0.
+        if held.get(id)=="walk":stick=Vector2.ZERO
         held.erase(id)
         return
     for entry in labels:
         if entry[0].has_point(p):
             use(entry[1])
             return
-    if menu or g.finished:return
-    if p.y>h-228 and p.x<330:
+    if menu or g.finished or g.jobs.status==g.jobs.OFFER:return
+    if g.square and g.plaza.walking:
+        if p.y>h-262 and p.x<331:
+            held[id]="walk"
+            set_stick(p)
+        elif p.y>h-196 and p.x>w-189:held[id]="run"
+        else:held[id]="look"
+    elif p.y>h-228 and p.x<330:
         held[id]="steer"
         axis=clampf((p.x-163.)/82.,-1,1)
     elif p.y>h-222 and p.x>w-391:
         held[id]="gas" if p.x>w-158 else "brake" if p.x>w-285 else "reverse"
     else:held[id]="look"
+
+func set_stick(p):
+    var v=(p-Vector2(163,h-145))/86.
+    stick=Vector2.ZERO if v.length()<.11 else v.limit_length()
 
 func box(rect,color,radius=20):
     var style=StyleBoxFlat.new()
@@ -148,6 +174,7 @@ func _draw():
         button("tet","PHỐ TẾT",226,34,165,64,SUN,Color("98392d"))
         button("quality","ĐIỆN ẢNH" if g.hd else "TIẾT KIỆM",416,34,180,64,MINT)
         label("HÀ NỘI    /    CHỌN ĐIỂM ĐẾN",48,142,26,SUN)
+        button(-2,"QUẢNG TRƯỜNG",w-300,108,254,58,MINT)
         var any=search.text.strip_edges()!=""
         var dx=(w-85)/3
         var dy=(h-239)/6
@@ -164,16 +191,25 @@ func _draw():
         button("menu","HÀ NỘI",w*.5-261,h*.5+45,244,71)
         button("reset","CHƠI LẠI",w*.5+17,h*.5+45,244,71,MINT)
         return
+    if g.jobs.status==g.jobs.OFFER:
+        g.jobs.draw(self)
+        return
+    if clean and g.square:
+        button("clean","NÚT",w-100,30,70,52,Color.WHITE,Color("14192255"))
+        return
     button("menu","☰   HÀ NỘI",32,30,169,64)
     button("camera","C"+str(g.mode+1),w-112,30,78,64,SUN)
     button("clean","NÚT" if clean else "ẨN",w-112,108,78,58)
-    label("%d km/h"%roundi(absf(g.speed)*3.6),w-140,63,26,Color.WHITE,1)
+    var foot=g.square and g.plaza.walking
+    if !foot:label("%d km/h"%roundi(absf(g.speed)*3.6),w-140,63,26,Color.WHITE,1)
     if g.tet:
         label("★  %d/8"%g.hits,226,62,26,SUN)
         var stride=(w-650)/20
         for k in 20:
             var x=338+k*stride
             draw_line(Vector2(x,63),Vector2(x+stride-5,63),SUN if -g.player.position.z>k*10.9 else Color(1,1,1,.58),6)
+    elif g.square:
+        label("Hồ Gươm" if g.player.position.z>18. else "Đông Kinh Nghĩa Thục",226,62,24)
     else:
         label(g.city.street.left(34),232,62,26)
         label("© OpenStreetMap contributors",w*.5,h-22,17,Color.WHITE,.5)
@@ -181,6 +217,30 @@ func _draw():
     if g.timer>0:label(g.notice,w*.5,122,27,SUN,.5)
     elif g.tet and -g.player.position.z<3:label("Lái qua 8 bao lì xì",w*.5,122,24,Color.WHITE,.5)
     if clean:return
+    if foot:
+        var base=Vector2(163,h-145)
+        draw_circle(base,96,Color("141f296b"))
+        draw_arc(base,96,0,TAU,60,Color("ffffff85"),2.,true)
+        draw_circle(base+stick*65,36,Color("fffcf4d8"))
+        var run=Vector2(w-111,h-119)
+        draw_circle(run,67,Color("31796aae") if down("run") else Color("131e28b8"))
+        draw_arc(run,67,0,TAU,50,Color("b2fff1bc"),2.,true)
+        label("CHẠY",run.x,run.y,22,Color.WHITE,.5)
+        var distance=g.plaza.distance()
+        if distance<3.3:button("mount","LÊN XE",w-205,h-284,170,66,MINT)
+        else:
+            var delta=g.plaza.parked.position-g.player.position
+            var a=atan2(delta.x,-delta.z)-g.orbit-g.yaw
+            var dir=Vector2(sin(a),-cos(a))
+            var p=Vector2(w-121,223)
+            draw_line(p+dir*31,p+dir*51,MINT,4,true)
+            draw_circle(p+dir*51,5,MINT)
+            label("%d m"%roundi(distance),p.x,p.y,18,MINT,.5)
+        if g.plaza.vendor:button("buy","BÁNH MÌ  •  12k",w-283,h-362,248,62,SUN)
+        elif g.plaza.near>=0:button("greet","CHÀO",w-205,h-362,170,62,SUN)
+        return
+    if !g.tet:g.jobs.draw(self)
+    if g.square:button("mount","XUỐNG XE",w-211,h-309,178,62,MINT)
     button("ride","ĐỔI XE",w-203,181,169,57,MINT)
     label("%d.000 ₫"%g.money,w-36,274,23,SUN,1)
     if g.elapsed>1.8:label("%d FPS"%Engine.get_frames_per_second(),38,120,17,MINT)

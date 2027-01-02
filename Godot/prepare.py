@@ -5,7 +5,7 @@ root=Path(__file__).resolve().parent
 out=root/'data'
 out.mkdir(exist_ok=True)
 art=root.parent/'Art'
-for name in ('Hoi.png','Nang.png','Mai.png','road.jpg','plaster.jpg','signs.jpg','foliage.webp','Ngo.png','pavers.jpg'):
+for name in ('Skin.webp','Details.webp','Hoi.png','Nang.png','Mai.png','road.jpg','plaster.jpg','signs.jpg','foliage.webp','Ngo.png','pavers.jpg'):
     shutil.copyfile(art/'Materials'/name,out/name)
 with open(root.parent/'Lite/out/assets/city.bin','rb') as source, open(out/'scene.meshdata','wb') as f:
     def read(fmt):return struct.unpack('>'+fmt,source.read(struct.calcsize('>'+fmt)))
@@ -19,6 +19,9 @@ with open(root.parent/'Lite/out/assets/city.bin','rb') as source, open(out/'scen
             points.extend(struct.pack('<fff',x/scale,y/scale,-z/scale))
             colors.extend((r,g,b,m))
         f.write(bytes([len(name)])+name+struct.pack('<i',size//10)+points+colors)
+    import quay
+    quay.bake(f)
+quay.normals(out)
 # Tra cứu trực tiếp theo ô, tránh duyệt toàn thành phố khi khởi động.
 files={}
 for kind in ('hanoi','blocks'):

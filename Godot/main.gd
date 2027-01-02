@@ -17,6 +17,9 @@ var mirror := SubViewport.new()
 var reflected := Camera3D.new()
 var alley := Node3D.new()
 var city
+var plaza=preload("res://plaza.gd").new()
+var square=false
+var jobs=preload("res://dispatch.gd").new()
 var hud
 var lane
 var petals
@@ -58,6 +61,9 @@ func _ready():
     city=CITY.new()
     add_child(city)
     city.setup(self)
+    add_child(jobs)
+    jobs.setup(self)
+    add_child(plaza)
     add_child(player)
     player.add_child(vehicle)
     add_child(camera)
@@ -73,9 +79,12 @@ func _ready():
     lens.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
     layer.add_child(hud)
     hud.setup(self)
-    start(-1)
+    start(-2)
     if OS.is_debug_build():
-        if "--verify" in OS.get_cmdline_user_args():verify()
+        if "--legacy" in OS.get_cmdline_user_args():
+            start(-1)
+            verify_legacy()
+        elif "--verify" in OS.get_cmdline_user_args():verify()
         elif "--smoke" in OS.get_cmdline_user_args():smoke()
 
 func save():
@@ -85,26 +94,35 @@ func save():
 
 func load_meshes():
     art.shader=preload("res://street.gdshader")
-    for pair in [["pavement","road.jpg"],["flowers","Mai.png"],["sign_atlas","Hoi.png"],["leaf","foliage.webp"],["plaster","plaster.jpg"],["bounce","Nang.png"]]:
+    for pair in [["skin_map","Skin.webp"],["features","Details.webp"],["stones","pavers.jpg"],["pavement","road.jpg"],["flowers","Mai.png"],["sign_atlas","Hoi.png"],["leaf","foliage.webp"],["plaster","plaster.jpg"],["bounce","Nang.png"]]:
         art.set_shader_parameter(pair[0],load("res://data/"+pair[1]))
     wet.shader=preload("res://wet.gdshader")
     wet.set_shader_parameter("grit",preload("res://data/Ngo.png"))
+    var smooth_art=art.duplicate()
+    smooth_art.set_shader_parameter("smooth_body",true)
+    smooth_art.set_shader_parameter("tet",false)
+    var normals={}
+    var data=FileAccess.open("res://data/smooth.dat",FileAccess.READ)
+    while data.get_position()<data.get_length():
+        var label=data.get_buffer(data.get_8()).get_string_from_utf8()
+        normals[label]=data.get_buffer(data.get_32()*12).to_vector3_array()
     var stream=FileAccess.open("res://data/scene.meshdata",FileAccess.READ)
     while stream.get_position()<stream.get_length():
         var label=stream.get_buffer(stream.get_8()).get_string_from_utf8()
         var n=stream.get_32()
         var points=stream.get_buffer(n*12).to_vector3_array()
         var colors=stream.get_buffer(n*4)
-        bank[label]=make_mesh(points,colors)
+        bank[label]=make_mesh(points,colors,normals.get(label),smooth_art)
 
-func make_mesh(points,colors):
+func make_mesh(points,colors,normals=null,mat=null):
     var arrays=[]
     arrays.resize(Mesh.ARRAY_MAX)
     arrays[Mesh.ARRAY_VERTEX]=points
+    if normals!=null:arrays[Mesh.ARRAY_NORMAL]=normals
     arrays[Mesh.ARRAY_CUSTOM0]=colors
     var mesh=ArrayMesh.new()
     mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,arrays,[],{},Mesh.ARRAY_CUSTOM_RGBA8_UNORM<<Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT)
-    mesh.surface_set_material(0,art)
+    mesh.surface_set_material(0,mat if normals!=null else art)
     return mesh
 
 func spawn(parent,label,x=0.,y=0.,z=0.,a=0.):
@@ -113,6 +131,7 @@ func spawn(parent,label,x=0.,y=0.,z=0.,a=0.):
     item.position=Vector3(x,y,-z)
     item.rotation.y=-a
     item.name=label
+    if label.begins_with("Tree") or label in ["Lamp","Bench"]:item.set_meta("batchable",true)
     parent.add_child(item)
     return item
 
@@ -274,17 +293,25 @@ func rebike():
     for i in [-1,1]:
         var tyre=spawn(vehicle,("TireBlade" if blade else "TireWave")+("Back" if i<0 else "Front"),0,.264 if blade else .286,i*(.645 if blade else .6125))
         wheels.append(tyre)
-    var rider=spawn(vehicle,"TetNam",0,-.017 if blade else -.026,-.306 if blade else -.292)
+    if square and plaza.walking:return
+    var rider=spawn(vehicle,"TetNam" if tet else "RidePolo",0,-.017 if blade else -.026,-.306 if blade else -.292)
+    rider.set_instance_shader_parameter("palette",Color("fff9f2"))
     for i in [-1,1]:
-        spawn(rider,"TetArm",i*.219,1.32)
-        spawn(rider,"TetLeg",i*.202,.84)
+        var arm=spawn(rider,"TetArm" if tet else "RideArmNPC",i*.219,1.32)
+        arm.set_instance_shader_parameter("palette",Color("fff9f2"))
+        spawn(rider,"TetLeg" if tet else "LegBent",i*.202,.84).scale.x=i
     if tet:spawn(vehicle,"Qua")
 
 func start(id):
+    jobs.cancel()
     preset=id
-    tet=id<0
+    timer=0
+    square=id==-2
+    plaza.visible=square
+    if !square:plaza.leave()
+    tet=id==-1
     alley.visible=tet
-    city.visible=!tet
+    city.visible=!tet and !square
     if tet and model==3:model=0
     hud.clear_inputs()
     hud.menu=false
@@ -301,7 +328,19 @@ func start(id):
         for coin in coins:coin.show()
         player.position=Vector3(0,.045,0)
         yaw=0
+    elif square:
+        plaza.enter()
     else:city.arrive(id)
+    sun.light_color=Color("ffdfbe" if square else "ffcf96")
+    env.sky.sky_material.set_shader_parameter("day",square)
+    env.fog_sky_affect=.21 if square else .74
+    env.tonemap_exposure=.75 if square else .91
+    env.ambient_light_energy=.46 if square else .76
+    env.fog_light_energy=.28 if square else .48
+    sun.light_energy=.93 if square else 1.68
+    env.fog_light_color=Color("e1c8b8" if square else "ffdbb9")
+    env.ambient_light_color=Color("c1cade" if square else "c6cbef")
+    env.adjustment_saturation=.99 if square else 1.13
     env.fog_density=.012 if tet else .0075
     art.set_shader_parameter("tet",tet)
     art.set_shader_parameter("sign_atlas",load("res://data/Hoi.png" if tet else "res://data/signs.jpg"))
@@ -357,6 +396,9 @@ func ride(dt):
             finished=true
             hud.clear_inputs()
             save()
+    elif square:
+        plaza.move(move)
+        plaza.step(dt)
     else:city.drive(move,dt)
     vehicle.rotation.z=lerpf(vehicle.rotation.z,-steering*clampf(speed/8.,-1,1)*(.045 if model==3 else .23),1-exp(-dt*8))
     vehicle.get_child(0).set_instance_shader_parameter("brake",1. if braking else 0.)
@@ -370,17 +412,24 @@ func follow(dt):
     pitch=clampf(pitch+step.y,-.29,.72)
     if hud.looking():held=1.45
     else:held=maxf(0,held-dt)
-    if held<=0 and absf(speed)>1.2:orbit=lerp_angle(orbit,0.,1-exp(-dt*2.7))
+    var foot=square and plaza.walking
+    if !foot and held<=0 and absf(speed)>1.2:orbit=lerp_angle(orbit,0.,1-exp(-dt*2.7))
     player.rotation.y=-yaw
     var theta=orbit+(yaw*.17 if tet else yaw)+(PI if mode==2 else 0.)
     var d=[3.85,3.42,3.98,5.85,2.56][mode]+(2.45 if model==3 else 0.)
     var h=[1.55,.62,1.49,4.12,1.75][mode]+(.73 if model==3 else 0.)
+    if foot:
+        d=[4.46,2.45,1.79,6.21,1.34][mode]
+        h=[1.89,.89,1.62,4.95,1.69][mode]
+        if mode==2:theta=PI+orbit+yaw
     var dir=Vector3(-sin(theta),0,cos(theta))
     if tet and absf(dir.x)>.001:d=minf(d,(3.01-signf(dir.x)*player.position.x)/absf(dir.x))
-    if !tet:d=city.arm(dir,d)
+    if square:d=plaza.arm(dir,d)
+    elif !tet:d=city.arm(dir,d)
     if last_distance>0 and dt>0:d=minf(d,lerpf(last_distance,d,1-exp(-dt*8.)))
     last_distance=d
     var target=player.position+Vector3.UP*(1.3 if mode==4 else 1.08)
+    if foot:target.y=[1.64,1.07,1.39,1.15,1.47][mode]
     camera.position=player.position+dir*d+Vector3.UP*maxf(.33,h+d*pitch)
     camera.look_at(target)
     camera.fov=54+absf(speed)*.42
@@ -397,10 +446,12 @@ func follow(dt):
 
 func _process(dt):
     dt=minf(.08,dt)
-    if hud.menu or finished:return
+    if hud.menu or finished or jobs.status==jobs.OFFER:return
     elapsed+=dt
     timer-=dt
-    ride(dt)
+    if square and plaza.walking:plaza.stroll(dt)
+    else:ride(dt)
+    jobs.update_trip(dt)
     follow(dt)
     if tet:
         for coin in coins:
@@ -446,9 +497,45 @@ func smoke():
 func snapshot(title):
     await get_tree().process_frame
     await RenderingServer.frame_post_draw
-    get_viewport().get_texture().get_image().save_png("/workspace/godot-"+title+".png")
+    get_viewport().get_texture().get_image().save_jpg("/workspace/godot-"+title+".jpg",.94)
 
 func verify():
+    hud.clean=true
+    await RenderingServer.frame_post_draw
+    await RenderingServer.frame_post_draw
+    await snapshot("square")
+    mode=2
+    orbit=.35
+    last_distance=0.
+    await snapshot("portrait")
+    mode=0
+    player.position=Vector3(7.2,.036,28.)
+    yaw=3.33
+    plaza.facing=yaw
+    reset_view()
+    await snapshot("shore")
+    start(-2)
+    hud.clean=false
+    await snapshot("play")
+    plaza.mount()
+    await snapshot("mounted")
+    jobs.offer()
+    await snapshot("offer")
+    jobs.accept()
+    player.position=jobs.at(jobs.pickup)
+    jobs.stop()
+    await snapshot("trip")
+    jobs.cancel()
+    model=3
+    rebike()
+    jobs.offer()
+    jobs.accept()
+    await snapshot("taxi")
+    hud.toggle()
+    await snapshot("map")
+    get_tree().quit()
+
+func verify_legacy():
     hud.clean=true
     player.position.z=-6
     speed=8

@@ -7,6 +7,7 @@ const PLACES=[
     ["Gia Lâm",105.938,21.021],["Đông Anh",105.849,21.1389],["Sóc Sơn",105.8488,21.258],
     ["Sơn Tây",105.5056,21.138],["Ba Vì",105.428,21.194],["Đục Khê · Hương Sơn",105.785397,20.615085],
     ["Phú Xuyên",105.9096,20.743],["Thạch Thất",105.5794,21.054],["Thanh Trì",105.846,20.948]]
+const CAST=preload("res://cast.gd")
 var g
 var street=""
 var names=[]
@@ -109,7 +110,7 @@ func pair(buf,p,scale):
     var y=(buf[p+2]<<8)+buf[p+3]
     return Vector2(x-65536 if x>32767 else x,y-65536 if y>32767 else y)*scale
 
-func tile(i,j,center,buildings):
+func tile(i,j,center,buildings,network=null):
     var key=i*2048+j
     var lo=0
     var hi=index.size()/3
@@ -128,6 +129,10 @@ func tile(i,j,center,buildings):
         var w=buf[pos+8]*.1
         var label=(buf[pos+9]<<8)+buf[pos+10]
         pos+=11
+        if network!=null:
+            if w>=3. or g.model!=3:
+                network.append([a,b,w,label])
+            continue
         if a.lerp(b,.5).distance_squared_to(center)>122*122:continue
         roads.append([a,b,w,label])
         var d=(b-a).normalized()
@@ -135,6 +140,7 @@ func tile(i,j,center,buildings):
         ribbon(a-d*w*.33,b+d*w*.33,side*(w*.5+1.6),.019,0xbaa792,43)
         ribbon(a-d*w*.32,b+d*w*.32,side*w*.5,.04,0x55565e,58)
         if w>=7:ribbon(a,b,side*.048,.061,0xffd387,61)
+    if network!=null:return
     for k in buf.decode_u16(2):
         var tri=PackedVector2Array()
         for corner in 3:
@@ -229,7 +235,12 @@ func dress(center):
                         var lamp=g.spawn(props,"Lamp",v.x,.04,v.y,angle)
                         lamp.visibility_range_end=36
                     elif code%4==2 and walk.size()<16 and v.distance_squared_to(center)<1100:
-                        var person=g.person(props,v.x,v.y,angle,code%3)
+                        var person=CAST.new()
+                        props.add_child(person)
+                        var shades=["43848a","c68568","fcdfb8","8a90bf","a54c61","9abb92"]
+                        person.setup(g,code%3==0,Color(shades[(code/5)%6]))
+                        person.position=Vector3(v.x,.02,-v.y)
+                        person.scale=Vector3.ONE*(.89+.02*(code%8))
                         walk.append([person,person.position,Vector3(d.x,0,-d.y),code%9])
                 var q=mid+dir*(road[2]*.5+5.)
                 if count>124 or blocked(q,2.58) or find(q,3.05)>=0 or water(q):continue
@@ -273,8 +284,10 @@ func drive(delta,dt):
         var t=g.elapsed*(.74+person[3]*.038)+person[3]
         var body=person[0]
         body.position=person[1]+person[2]*sin(t)*1.37
-        body.rotation.y=-atan2(person[2].x,-person[2].z)+(PI if cos(t)<0 else 0.)
-        for j in 4:body.get_child(j).rotation.x=(1 if j==1 or j==2 else -1)*sin(t*7)*.43
+        if body.position.distance_squared_to(g.player.position)>34*34:continue
+        var angle=-atan2(person[2].x,-person[2].z)+(PI if cos(t)<0 else 0.)
+        body.rotation.y=lerp_angle(body.rotation.y,angle,1.-exp(-dt*9.))
+        body.pose(1.37*(.74+person[3]*.038)*absf(cos(t)),dt,t,false,body.position.distance_to(g.player.position))
     for j in cars.size():traffic(cars[j],j,p,dt)
 
 func traffic(slot,j,p,dt):
@@ -341,4 +354,13 @@ func minimap(canvas):
         var b=(Vector2(road[1].x,-road[1].y)-p).rotated(-g.yaw)
         if minf(a.length_squared(),b.length_squared())>75*75:continue
         canvas.draw_line(mid+a.limit_length(76),mid+b.limit_length(76),Color("ffbf47") if k==nearest else Color("688190"),road[2],true)
+    if g.jobs.busy():
+        var a=Vector2.ZERO
+        var jobs=g.jobs
+        for i in range(jobs.next,jobs.route.size()):
+            var b=(jobs.route[i]-p).rotated(-g.yaw)
+            canvas.draw_line(mid+a.limit_length(76),mid+b.limit_length(76),Color("65ffde"),4,true)
+            if b.length()>76 or jobs.route[i]==jobs.goal():break
+            a=b
+        canvas.draw_circle(mid+(jobs.goal()-p).rotated(-g.yaw).limit_length(76),5,Color("ffd46f"))
     canvas.draw_circle(mid,7,Color("63ffdc"))

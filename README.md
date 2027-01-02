@@ -1,16 +1,28 @@
-# Phố Hồ · Tết Hà Nội
+# Phố Hồ · Hồ Gươm
 
-**[Tải APK Godot 0.12.1 cho Android ARM64](https://github.com/hoanggiahuy942-cpu/PhoHo/releases/download/godot-0.12.1/PhoHo-Godot.apk)** · [Trang phát hành và SHA-256](https://github.com/hoanggiahuy942-cpu/PhoHo/releases/tag/godot-0.12.1) · [Hướng dẫn](Docs/Godot.md)
+**[Tải APK Godot 0.13 cho Android ARM64](https://github.com/hoanggiahuy942-cpu/PhoHo/releases/download/godot-0.13/PhoHo-Godot.apk)** · [Trang phát hành và SHA-256](https://github.com/hoanggiahuy942-cpu/PhoHo/releases/tag/godot-0.13) · [Hướng dẫn](Docs/Godot.md)
 
-Lái xe qua ngõ Tết, ghé quầy bánh mì và nhặt 8 bao lì xì. Bấm **HÀ NỘI** để chọn 18 điểm xuất phát hoặc tìm phố bằng tiếng Việt có dấu hay không dấu. Ví dụ, gõ **hang dao** rồi chạm **Phố Hàng Đào**. Khi đã dừng, chọn **ĐỔI XE** để thử xe khác. Vuốt phần trống để xoay 360°, bấm **C1** để đổi góc. Chọn **Tiết kiệm** trong mục Hà Nội khi máy nóng.
+Mở game để đến **quảng trường Đông Kinh Nghĩa Thục**. Kéo cần bên trái để đi, giữ thêm **CHẠY** để chạy. Vuốt vùng trống để xoay góc nhìn. Đi vòng qua đài phun nước, chào người qua đường hoặc quay lại phía hàng cây để ra bờ Hồ Gươm. Nhấn **LÊN XE** cạnh xe máy màu xanh. Phanh trước khi xuống hoặc đổi xe.
+
+Khi dừng xe máy, bấm **XE ÔM → NHẬN CUỐC**. Chọn **ĐỔI XE** đến khi có ô tô để chạy **TAXI**. Đi theo mũi tên, phanh trong vòng xanh rồi đón khách. Dừng trong vòng vàng để trả khách và nhận tiền. Để chạy tuyến dài trên đường phố, chọn **HÀ NỘI → Hồ Gươm**.
+
+![Quảng trường trong Godot Mobile](Docs/Plaza13.jpg)
+
+| Nhân vật và người đi đường | Bờ hồ |
+| --- | --- |
+| ![Nhân vật](Docs/Cast13.jpg) | ![Lối đi ven hồ](Docs/Lake13.jpg) |
+
+Bấm **HÀ NỘI** để trở lại **QUẢNG TRƯỜNG**, mở chặng **PHỐ TẾT** hoặc chọn một trong 18 điểm trên bản đồ đường phố. Có thể tìm không dấu như `hang dao`. Chọn mức **TIẾT KIỆM** khi máy nóng.
 
 ![Phố Tết, khung hình từ Godot Mobile](Docs/TetGodot.png)
 
-| Đường ven Hồ Tây | Chọn nơi xuất phát |
+| Xe ôm | Taxi |
 | --- | --- |
-| ![Quảng An](Docs/QuangAnGodot.png) | ![Địa điểm](Docs/DiaDiemGodot.png) |
+| ![Chở khách](Docs/Trip13.jpg) | ![Taxi](Docs/Taxi13.jpg) |
 
-Đây là bản thử nghiệm Godot 4.7.2 Mobile, chạy ngoại tuyến, ưu tiên Android 11 trở lên. Bản 0.12.1 sửa lỗi chạm chọn khu vực của 0.12. Nếu đã cài 0.12, chữ ký thử nghiệm có thể khác. Gỡ ứng dụng sẽ xóa dữ liệu cục bộ. Không cần gỡ **Phố Hồ Lite**.
+Đây là bản thử nghiệm Godot 4.7.2 Mobile, chạy ngoại tuyến, ưu tiên Android 11 trở lên. Chế độ đi bộ nằm trong khu quảng trường dựng riêng. Nếu đã cài Godot 0.12 hoặc 0.12.1, chữ ký thử nghiệm có thể khác. Gỡ ứng dụng sẽ xóa dữ liệu cục bộ. Không cần gỡ **Phố Hồ Lite**.
+
+[Bộ mã và hướng dẫn kỹ thuật cho GLB, vật lý và AI trên Android](Docs/MobileRig.md) nằm riêng với phần chơi hiện tại.
 
 Cảnh và chuyển động được dựng trong game. Ảnh trên chụp từ Vulkan Mobile trên máy tính. Tốc độ khung hình thực tế phụ thuộc thiết bị. Mạng đường và khối nhà dựa trên © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/). Xem [dữ liệu phái sinh, cách dựng lại và giới hạn mô phỏng](Docs/Godot.md).
 

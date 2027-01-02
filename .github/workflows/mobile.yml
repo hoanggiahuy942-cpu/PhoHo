@@ -45,7 +45,15 @@ jobs:
           grep -q 'SMOKE PASS' /tmp/smoke.log
           timeout 60 /tmp/godot --headless --path Godot --script res://check_mobile.gd 2>&1 | tee /tmp/touch.log
           grep -q 'TOUCH PASS' /tmp/touch.log
-          if grep -q 'SCRIPT ERROR' /tmp/{smoke,touch}.log; then exit 1; fi
+          for file in Godot/mobile/*.gd; do
+            [[ -f "$file" ]] || continue
+            /tmp/godot --headless --path Godot --script "res://mobile/$(basename "$file")" --check-only
+          done
+          for test in rides kit; do
+            timeout 60 /tmp/godot --headless --path Godot --script "res://check_${test}.gd" 2>&1 | tee "/tmp/$test.log"
+            grep -q "${test^^} PASS" "/tmp/$test.log"
+          done
+          if grep -q 'SCRIPT ERROR' /tmp/{smoke,touch,rides,kit}.log; then exit 1; fi
           /tmp/godot --headless --path Godot --export-release Android /tmp/game.apk
           if [ -n "$LITE_TEST_KEY_BASE64" ]; then
             printf '%s' "$LITE_TEST_KEY_BASE64" | base64 -d > /tmp/mobile.jks
@@ -74,11 +82,11 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           name: godot-mobile
-      - name: Publish the first passing 0.12.1 build
+      - name: Publish the first passing 0.13 build
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           sha256sum -c SHA256SUMS
-          if ! gh release view godot-0.12.1 -R "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
-            gh release create godot-0.12.1 -R "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease --title 'Phố Hồ • Tết Hà Nội 0.12.1' --notes 'Bản thử nghiệm Godot Mobile dành cho Android ARM64. Đã sửa chọn địa điểm bằng cảm ứng và thêm tìm kiếm không dấu. Cài song song với Phố Hồ Lite. APK dùng chữ ký thử nghiệm có thể khác bản Godot 0.12. Vào Hà Nội để chọn địa điểm. OSM © OpenStreetMap contributors, ODbL 1.0.' PhoHo-Godot.apk SHA256SUMS
+          if ! gh release view godot-0.13 -R "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release create godot-0.13 -R "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease --title 'Phố Hồ • Hồ Gươm 0.13' --notes 'Bản thử nghiệm Godot Mobile dành cho Android ARM64. Cảnh riêng từ quảng trường ra bờ hồ, nhân vật đi bộ và chạy, trang phục và tóc mới, NPC, lên xuống xe. Khi dừng xe máy, chọn XE ÔM để nhận cuốc. Đổi sang ô tô để chạy TAXI. Nhấn HÀ NỘI để về Phố Tết hoặc mở bản đồ. Có thể cài cùng Phố Hồ Lite. Chữ ký thử nghiệm có thể khác bản Godot 0.12.1. Gỡ ứng dụng sẽ xóa dữ liệu cục bộ. OSM © OpenStreetMap contributors, ODbL 1.0.' PhoHo-Godot.apk SHA256SUMS
           fi

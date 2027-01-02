@@ -1,19 +1,39 @@
-# Phố Hồ · Tết Hà Nội trên Android
+# Phố Hồ · Hồ Gươm trên Android
 
-[Bản thử nghiệm 0.12.1](https://github.com/hoanggiahuy942-cpu/PhoHo/releases/tag/godot-0.12.1) dùng Godot 4.7.2 Mobile. Tệp cần tải là **PhoHo-Godot.apk**. Kiến trúc ARM64, ưu tiên Android 11 trở lên và GPU hỗ trợ Vulkan. Bản này có tên gói `vn.phoho.mobile`, cài song song với Phố Hồ Lite. Tiền và thiết lập đồ họa lưu riêng trên thiết bị. Khi cài bản thử nghiệm, chữ ký có thể thay đổi giữa các lần build. Đừng gỡ ứng dụng nếu vẫn cần dữ liệu đã lưu.
+[Bản thử nghiệm 0.13](https://github.com/hoanggiahuy942-cpu/PhoHo/releases/tag/godot-0.13) dùng Godot 4.7.2 Mobile. Tệp cần tải là **PhoHo-Godot.apk**. Kiến trúc ARM64, ưu tiên Android 11 trở lên và GPU hỗ trợ Vulkan. Bản này có tên gói `vn.phoho.mobile`, cài song song với Phố Hồ Lite. Tiền và thiết lập đồ họa lưu riêng trên thiết bị. Khi cài bản thử nghiệm, chữ ký có thể thay đổi giữa các lần build. Đừng gỡ ứng dụng nếu vẫn cần dữ liệu đã lưu.
 
-## Lượt chơi đầu
+## Quảng trường và bờ hồ
+
+![Góc nhìn khi bắt đầu](Plaza13.jpg)
+
+- Dùng cần bên trái để đi theo hướng camera. Giữ thêm **CHẠY** để chạy. Vuốt phần trống để xoay 360°. Chạm **C1** hai lần để xem mặt nhân vật. **ẨN** giấu điều khiển, **NÚT** hiện lại.
+- Đến gần người đi đường rồi bấm **CHÀO**. Đi về phía hàng cây sau lưng lúc bắt đầu để tới quầy bánh mì, ghế nghỉ và bờ hồ.
+- Tới gần xe màu xanh và chọn **LÊN XE**. Khi đi xa, chỉ báo mét và mũi tên bên phải chỉ về xe. Dừng hẳn để **XUỐNG XE** hoặc **ĐỔI XE**. Nếu đang ở chỗ chật, hãy di chuyển ra đường rộng.
+- Vào **HÀ NỘI → QUẢNG TRƯỜNG** để trở về điểm bắt đầu. Nút **Hồ Gươm** trong lưới 18 địa điểm mở đường phố trên bản đồ OSM, là chế độ lái xe riêng.
+
+## Chạy xe ôm và taxi
+
+1. Bấm **LÊN XE**, dừng xe máy rồi nhấn **XE ÔM**. Để chạy **TAXI**, dừng và bấm **ĐỔI XE** đến ô tô. Cả hai nghề có trong quảng trường và trên bản đồ đường phố.
+2. Kiểm tra điểm đón, đích và giá báo trước, bấm **NHẬN CUỐC**. Mũi tên chỉ chặng tiếp theo. Số mét là khoảng cách thẳng tới điểm đón hoặc trả. Khách chờ 120 giây trong thời gian chơi.
+3. Phanh trong khoảng 4,2 m, tốc độ không quá 0,32 m/s. Chạm **ĐÓN KHÁCH**, lái tới vòng vàng, dừng và bấm **TRẢ KHÁCH**. Khách xe máy có mũ bảo hiểm. Ô tô kính tối chỉ biểu thị cuốc trên HUD. **HỦY CUỐC** hoặc chuyển khu vực sẽ kết thúc cuốc mà không trả tiền.
+4. Xe ôm mở cửa 8.000 ₫, taxi 12.000 ₫, bao gồm 400 m. Phần vượt mức tính lần lượt 5.000 và 14.000 ₫/km, làm tròn nghìn và giới hạn ở giá báo ban đầu. Đây là tiền và giá giả lập. Tiền và số cuốc hoàn thành lưu cục bộ.
+
+![Cuốc xe ôm](Trip13.jpg)
+
+[dispatch.gd](../Godot/dispatch.gd) tìm đường liên thông trên 9 × 9 ô lân cận. Chưa xử lý chiều lưu thông, biển cấm, phân tầng cầu, giá theo thời gian hoặc tự tính lại toàn tuyến. Khi thiếu đường liên thông, chọn một phố lớn. Quảng trường dùng sáu vị trí mô phỏng, quãng đường ngắn nên thường chỉ tính phí mở cửa.
+
+## Phố Tết và bản đồ
 
 - Trong **Phố Tết**, giữ **GA**, kéo cần bên trái để lách qua tám bao lì xì. Phanh trước khi vào cua hoặc đổi xe. Chặng dài 218 m, về đích nhận 20.000 ₫ và thêm 8.000 ₫ mỗi bao. Dừng cạnh xe hàng để mua bánh mì giá 12.000 ₫.
 - Vuốt vùng trống để xoay máy quay, vuốt dọc để nâng hạ. Khi buông tay, camera chờ 1,45 giây trước khi bám theo xe đang chạy. Nhấn **C1** để đổi góc thấp, trước mặt, trên cao và cận cảnh. **ẨN** giấu bàn đạp nhưng vẫn nhận chạm tại chỗ cũ.
-- Nhấn **HÀ NỘI** để dừng và chọn điểm đến. Thử tìm `hang dao` hoặc `Quảng An`. Có 18 điểm xuất phát. Mỗi tên có một gợi ý vị trí, các đường trùng tên được gộp. Nhấn **ĐỔI XE** khi dừng để chuyển giữa hai màu xe số, xe tay ga và ô tô. Ô tô chỉ có trong chuyến đi Hà Nội.
+- Nhấn **HÀ NỘI** để dừng và chọn điểm đến. Thử tìm `hang dao` hoặc `Quảng An`. Có 18 điểm xuất phát. Mỗi tên có một gợi ý vị trí, các đường trùng tên được gộp. Nhấn **ĐỔI XE** khi dừng để chuyển giữa hai màu xe số, xe tay ga và ô tô. Có thể đổi sang ô tô ở quảng trường và trên bản đồ.
 - Nhấn **HÀ NỘI** rồi chạm nút mức đồ họa. **Tiết kiệm** giảm độ phân giải, tắt MSAA, bóng phản chiếu qua camera phụ, hiệu ứng ống kính và bloom. Hãy thử mức này khi máy nóng hoặc FPS giảm.
 
 ![Chọn điểm đến](DiaDiemGodot.png)
 
 ## Phạm vi mô phỏng
 
-Bản Godot tập trung vào lái xe, đua nhặt lì xì, người bán bánh mì và khám phá đường. Người đi bộ và xe nền có chuyển động đơn giản. Chưa chuyển các chương truyện, xuống xe đi bộ, giao hàng, truy đuổi và hệ tương tác NPC của Lite sang Godot. Bóng dáng, quần áo, nhà cửa, ngõ Tết và xe là mô hình cách điệu. Không dùng credit Tripo. Ảnh chụp từ renderer Vulkan Mobile trên máy tính dùng Mesa, không đo hiệu năng điện thoại. Mục tiêu 60 FPS tương đương 16,7 ms mỗi khung hình.
+Khu quảng trường là một cảnh riêng lấy cảm hứng từ Đông Kinh Nghĩa Thục. Vị trí, tỉ lệ, tên hiệu, cầu và đường bờ hồ được cách điệu để đi bộ được trong một cảnh nhỏ. Có 16 khách bộ hành, một người bán và 10 xe chạy vòng. Xe nền đi theo đường định sẵn, chưa có mô phỏng tai nạn. Các nhân vật dùng chung một số khuôn mặt và trang phục. Chưa có biểu cảm khuôn mặt, nội thất, cốt truyện và hệ truy đuổi của Lite. Không dùng credit Tripo. Ảnh chụp từ Godot Mobile chạy Vulkan trên Mesa máy tính. Chưa đo 60 FPS trên điện thoại.
 
 | Thành phần | Cách triển khai |
 | --- | --- |
@@ -23,6 +43,12 @@ Bản Godot tập trung vào lái xe, đua nhặt lì xì, người bán bánh m
 | Ngõ Tết | Dây đèn võng, cờ, xe hàng, ghế, chậu mai theo nhóm MultiMesh. 86 hạt cánh hoa, ánh xuyên cánh giả lập, bloom theo ngưỡng 1,18. |
 | Ống kính | Mức Điện ảnh có độ sâu trường ảnh xa từ 15 m và mờ hướng tâm ở mép theo tốc độ. Kỹ thuật này mô phỏng cảm giác tốc độ. Ánh sáng trong sương dùng tán xạ gần đúng. |
 | Tải cảnh | Các ô OSM cạnh 128 m, đổi cụm quanh xe sau khoảng 35 m. Khi mở lần đầu Android lưu riêng khoảng 25 MB chỉ mục và dữ liệu ô để đọc ngẫu nhiên. Tám xe nền được tái sử dụng. |
+
+## Mô hình và chuyển động 0.13
+
+- [quay.py](../Godot/quay.py) tạo sẵn đài phun nước, mặt tiền, dãy ban công, quần áo và phụ kiện. [people.py](../Art/people.py) dùng MakeHuman HM08 CC0, tệp hình thể nam/nữ, da young_asian, tóc short02 và bob02, mắt nâu cùng lông mày eyebrow001. Lưới đầu, cổ và cẳng tay được nướng trước, hai atlas WebP lưu màu da và phụ kiện. Tệp đầu vào cho bước đóng gói đã nằm trong kho.
+- [cast.gd](../Godot/cast.gd) dùng chung lưới giữa các NPC. Lưới thân đơn giản thay mẫu cận cảnh ở 19 m, trở lại ở 16 m để tránh đổi liên tục. Tầm hiển thị NPC là 34 m. [street.gdshader](../Godot/street.gdshader) uốn đỉnh quanh khuỷu, đầu gối và cổ chân. Màu áo là tham số theo từng nhân vật.
+- [plaza.gd](../Godot/plaza.gd) quản lý khách bộ hành, chào hỏi, xe, lên xuống và va chạm với các vùng chặn. Ánh sáng riêng ở quảng trường dùng nắng #FFDFBE mức 0,93, môi trường #C1CADE mức 0,46 và ACES exposure 0,75.
 
 ## Dữ liệu mở
 
@@ -42,6 +68,8 @@ python3 Godot/prepare.py
 godot --headless --path Godot --import
 godot --headless --path Godot -- --smoke
 godot --headless --path Godot --script res://check_mobile.gd
+godot --headless --path Godot --script res://check_rides.gd
+godot --headless --path Godot --script res://check_kit.gd
 ```
 
-Bài thử thứ nhất kiểm tra điểm xuất phát, Hàng Đào, phanh và phần thưởng. Bài thử thứ hai phát sự kiện chạm đa điểm, ga, lái, phanh, xoay 360°, đổi xe và chọn kết quả tìm không dấu. Cần cả hai thông báo `SMOKE PASS` và `TOUCH PASS`. Sau đó có thể mở Godot/project.godot. Preset Android xuất APK chưa ký, workflow dùng apksigner để ký, kiểm tra và xuất SHA256SUMS. Nếu kho chưa có khóa thử nghiệm cố định, CI tạo khóa tạm cho từng bản.
+Bài thử thứ nhất kiểm tra điểm xuất phát, Hàng Đào, phanh và phần thưởng. Bài thử thứ hai kiểm tra đi bộ, lên xuống xe, quầy hàng, va chạm bồn phun, chuyển cảnh, chạm đa điểm, ga, lái, phanh, xoay 360°, đổi xe và chọn kết quả tìm không dấu. Hai bài tiếp theo kiểm tra tính cước và [bộ mã GLB riêng](MobileRig.md) trên scene tối thiểu. Cần thấy `SMOKE PASS`, `TOUCH PASS`, `RIDES PASS` và `KIT PASS`. Sau đó có thể mở Godot/project.godot. Preset Android xuất APK chưa ký, workflow dùng apksigner để ký, kiểm tra và xuất SHA256SUMS. Nếu kho chưa có khóa thử nghiệm cố định, CI tạo khóa tạm cho từng bản.
